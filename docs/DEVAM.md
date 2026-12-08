@@ -1,41 +1,45 @@
-# Devam notu (Claude Code için) — 30 Ekim 2026
+# Devam notu (Claude Code için) — 8 Aralık 2026
 
-Bu dosya, Claude uygulamasındaki uzun geliştirme sohbetinin kaldığı yeri özetler.
-Genel kurallar ve sistemler için önce `CLAUDE.md`, App Store adımları için `apple/TESTFLIGHT.md` ve `docs/APPLE.md`.
+Bu dosya uzun geliştirme sohbetinin kaldığı yeri özetler; yeni oturum (ör. kullanıcının bilgisayarında) buradan devam eder.
+Genel kurallar ve sistemler: `CLAUDE.md`. Planlar: `docs/PLAN-1.1.md`, `docs/PLAN-1.2.md`. Seviye tasarımı: `docs/LEVELS.md`.
+Kullanıcıyla Türkçe konuşulur; büyük değişiklikten önce seçenekler sorulur, onaydan sonra yapılır ("önce sor, sonra yap").
 
 ## Durum
 
-- Oyun oynanabilir durumda; web sürümü tek dosya (`npm run build:single` → `dist-single/index.html`, ~6,5 MB; hedef ~5 MB).
-- iOS: Capacitor 8 projesi `apple/` altında. GitHub Actions `iOS` iş akışı her push'ta simülatör derlemesi yapıyor (başarılı).
-- App Store Connect kaydı açıldı (30 Ekim): Bundle ID **com.othinks.cornershopempire**, SKU `cornershopempire`,
-  Apple ID 6828744803, ana dil English (U.S.). iOS, macOS, tvOS platformları eklendi.
-  - Adlar: EN "Corner Shop Empire", TR "Market Krallığı" (TR yerelleştirmesi App Store Connect'te eklenecek).
-  - macOS: iPad sürümü Apple Silicon Mac'lerde çalışabilir; ayrı Mac derlemesi şimdilik yok.
-  - tvOS: WKWebView olmadığı için web oyunu çalışmaz; ayrı yerel sürüm gerekir (bkz. `docs/APPLE.md`).
-- Kullanıcı GitHub gizli değişkenlerini ekliyor: `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_PRIVATE_KEY` (.p8 içeriği), `APPLE_TEAM_ID`.
-  .p8 anahtarı asla depoya yazılmaz ve sohbete yapıştırılmaz.
+- Son sürüm **1.3** (`main`, TestFlight iş akışı #58 başarılı).
+  - 1.1: Salon 4, genel müdür, holding/CEO masası, siyaset 2.0 (iftira, hukuki risk, hapis), spor kulübü.
+  - 1.2: harita sol taraf + uzun yol, ⚙️ Yönet alanı, tablette banka, genel müdür 2.0, plaza ofisi + sekreter + günlük ajanda +
+    ilişkiler, makam aracı + Şehir Bulvarı + mekân iç sahneleri, haber sistemi (gazete, Manşet TV), toplam 121 ajanda maddesi.
+  - 1.3: plazada CEO çubuğu, serbest sürüş, Sv.40+ günü 💎10 ile tamamla, seçim dönemi 24 gün, kulüp adaylığı.
+- TestFlight gönderimi: önce `main`'e push (simülatör derlemesi), o bitince
+  `gh api -X POST repos/hiinanoz/MarketGame/actions/workflows/ios.yml/dispatches -f ref=main -F 'inputs[testflight]=true'`.
+  Aynı anda `main`'e push yapma (eşzamanlılık kuralı çalışan TestFlight işini iptal eder).
+- Çeviriler: `node tools/i18n-check.mjs en` eksikleri listeler, `python3 tools/i18n-add.py dosya.json` ekler (`{ "TR": [en, de, es, fr, it, ko, ja] }`).
 
-## Sıradaki işler
+## Kullanıcının kararını bekleyenler
 
-0. **Çeviri** (en, de, es, fr, it, ko, ja) — oyun içi metinler `i18n` dalında tamam; kalan: App Store metinleri (6 dil) ve
-   Game Center başarım adları. Kurallar ve araçlar: `docs/I18N.md`. Ko/ja çevirileri yayından önce anadili konuşan birine gösterilmeli.
+1. **Sv.40 sonrası arayüzü baştan planlamak** (kullanıcı istedi; henüz kod değişikliği yok). Sebep: geç oyunda klasik 3D harita
+   kasıyor. Ölçüm (tarayıcı, 390×844): Sv.1 268 çizim çağrısı / 821 nesne; Sv.92 market önü 436 / 2.465, 42 trafik aracı;
+   uzak zoom 1.342 çağrı / ~477 bin üçgen; plaza 46 çağrı. Karar belgesi sayfası:
+   https://claude.ai/artifact/6MCLGvvyYkmNZgS2hVqQA6 (`docs/SENARYO-40.md` kayboldu, yeniden üretilecek; 121 kartın tablosu
+   oyundan `game.events.allCards()` ile çıkarılabilir). Kararlar (öneriler kalın):
+   - K1 ana ekran: **plaza + 2D şehir haritası** / sade 3D şehir / bugünkü gibi
+   - K2 markete dönüş: **market bir mekân (yalnız salonlar çizilir)** / dönüş yok / bugünkü gibi
+   - K3 gezme: **haritadan "git" (şoför)** / araç kalsın / ikisi
+   - K4 menüler: **tek sekmeli CEO paneli** / bugünkü
+   - K5 boş bekleme: **Sv.40+ gün 240→150 sn + ücretsiz "Akşama geç"** / ajanda bitince gün biter / bugünkü
+   - K6 mekân içleri: **3D küçük oda kalsın** / 2D kart
+   - K7 grafik: **Sv.40+ otomatik "Dengeli"** / değişmesin
+   - K8 içerik: benzer maddeleri birleştirme, madde değişiklikleri (numarayla)
+2. **Borsa ve borç** (kullanıcı sordu, düzeltme önerildi, onay bekliyor): hisse alınca nakit hissede kalıyor, gün sonu ödemeleri
+   yalnız nakit + mevduattan; muhasebeci kredi çekiyor; hisseler kredi limitine sayılmıyor (`bank.limitParts`); hisse alımı gün
+   özetinde "Mal alımı"na yazılıyor. Öneri: A) portföyün %50'si kredi limitine, B) muhasebeci nakit yetmezse önce hisse satsın
+   (ayar), D) hisse alım/satımı özette ayrı satır; C) alımda "gün sonu ödemelerine yetmez" uyarısı isteğe bağlı.
+3. **Reklamlar (Aşama 1):** AdMob App ID ve geçiş reklamı birim kimliği bekleniyor (Sv.5'ten önce yok, en az 3 dk arayla, Premium reklamsız).
+4. **Game Center:** başarı adları App Store Connect'te girilecek.
 
-1. ✅ İlk TestFlight yüklemesi (30 Ekim, derleme 1.0 (22)). Arşiv ad-hoc imzayla, dışa aktarma
-   Xcode bulut yönetimli otomatik imzayla (sertifika/profil Apple'da; bkz. `apple/TESTFLIGHT.md` → İmza). Durum: Actions → "iOS TestFlight durumu".
-   Sıradaki: App Store Connect → TestFlight → dahili test grubu, iPhone'da dene.
-2. App Store sayfası: metinler `fastlane/metadata` (EN + TR; ad, alt başlık, açıklama, anahtar kelimeler, tanıtım metni,
-   adresler, kategori Simulation/Casual) → Actions → "App Store metinleri". Gizlilik/destek sayfaları `site/*.html`,
-   GitHub Pages iş akışı `dist/`'e kopyalar (hiinanoz.github.io/MarketGame/privacy.html, support.html); WordPress
-   `hii.othinks.com/cornershopempire` (+ `/privacy`, `/support`) bunları `[app_doc]` kısayoluyla çeker. İletişim: mobile@othinks.com.
-   Eksik: ekran görüntüleri (iPhone 6,9" / 6,5", iPad 13"), App Privacy ("Data Not Collected") ve yaş derecelendirmesi
-   App Store Connect'te elle. Oyun içi metinler yalnızca Türkçe: EN mağaza sayfası için oyunun İngilizce çevirisi gerekir.
-3. Uygulama içi satın alma (StoreKit 2): Premium tek seferlik 9,99 $ (`PREMIUM`), "Geliştiriciye teşekkür et" 2,99 $
-   (`PREMIUM.tips`), satın alımları geri yükle. Şu an `game.premium` localStorage test anahtarıyla açılıyor.
-4. Game Center: başarımlar + skor tablosu kimlikleri App Store Connect'te tanımlanacak (`achievements.js`).
-5. Boyut: kullanılmayan model parçalarını ayıkla; yerel sürümde meshopt/Draco serbest.
+## Test
 
-## Son yapılanlar
-
-- Oyun içi yazılar kullanıcıyla gözden geçirildi (Claude belge: "Market Krallığı – Oyun Yazıları").
-- Müşteri kutlamaları sonsuz (`GOALS.milestoneBands`, `goals.js → milestoneAt`).
-- Giriş takvimi 7. günden sonra her gün +$100 / +💎1 (`GOALS.loginAfter`).
+- `npm run build`, `npx vite preview --port 4174`, Playwright betikleri (yeni oyun: `#home-continue` → `#intro-start` →
+  `#avatar-done`; sonra `window.game` ile seviye/para ver, `game.update(0.05)` döngüsüyle simüle et).
+- Kartların hepsini denemek: `game.events.allCards()` üzerinde her seçeneğin `do(g, game.events.effects(vars), vars)` çağrısı.
