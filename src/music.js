@@ -120,6 +120,20 @@ export class Music {
     if (this.playing) this.out.gain.setTargetAtTime(Math.max(0.0002, 0.09 * v), this.ctx.currentTime, 0.2);
   }
 
+  /**
+   * Ruh halini hemen değiştir (ölçü sonunu beklemeden). Kutlama 8 sn sürdüğü ve o sırada
+   * game.update erken döndüğü için react() çağrılmaz; kutlama müziği buradan başlar.
+   */
+  cue(name) {
+    this.target = name;
+    if (!this.playing || this.moodName === name) return;
+    this.moodName = name;
+    this.mood = MOODS[name] ?? MOODS.day;
+    this.bar = 0;
+    this.step = 0; // yeni ölçü bir sonraki notada başlar
+    if (this.lp) this.lp.frequency.setTargetAtTime(this.mood.cutoff, this.ctx.currentTime, 0.2);
+  }
+
   /** Oyunun durumuna göre hedef ruh hali (game.update içinden saniyede bir). */
   react(game) {
     if (!this.adaptive) {

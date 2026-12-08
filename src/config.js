@@ -684,6 +684,7 @@ export const CEO = {
   expireShare: 0.15,     // kartın cevap süresi: günün ~%15'i (~2 saat), dolunca varsayılan seçenek
   cooldownDays: 10,      // aynı kart en erken bu kadar gün sonra tekrar
   scaleDiv: 400000,      // para etkileri şirket değeri / bu sayı kadar büyür (en az 1×)
+  scaleMax: 5,           // çarpanın üst sınırı (büyük projeler `fixed: true` ile hiç çarpılmaz)
 };
 
 // Grafik kalitesi (ayarlar → Grafik). Isınmayı azaltmak için varsayılan 'balanced'.

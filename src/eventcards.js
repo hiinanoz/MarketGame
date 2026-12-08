@@ -532,8 +532,8 @@ export const CARDS = [
       auction: {
         text: t('Tatlılar geldi, müzayede başladı. Sunucu mikrofona üfleyip "Birinci lot!" diyor.'),
         choices: [
-          { label: t('Yaşlılar evine bağış ($5K)'), do: (g, E) => { E.cash(-5000); E.influence(4); E.happy(2); if (g.news) g.news.lastCharity = g.day.day; } },
-          { label: t('Ünlü futbolcunun formasına teklif ($12K)'), do: (g, E) => (E.relChance('club', 0.55) ? (E.cash(-12000), E.customers(5, 5), E.fans(3), E.rel('club', 5), t('Forma senin: marketin vitrininde')) : (E.rel('club', 2), t('Forma rakip patrona gitti'))) },
+          { label: t('Yaşlılar evine bağış ($5K)'), cost: 5000, do: (g, E) => { E.cash(-5000); E.influence(4); E.happy(2); if (g.news) g.news.lastCharity = g.day.day; } },
+          { label: t('Ünlü futbolcunun formasına teklif ($12K)'), cost: 12000, do: (g, E) => (E.relChance('club', 0.55) ? (E.cash(-12000), E.customers(5, 5), E.fans(3), E.rel('club', 5), t('Forma senin: marketin vitrininde')) : (E.rel('club', 2), t('Forma rakip patrona gitti'))) },
           { label: t('Sadece yemeğin tadını çıkar'), do: (g, E) => { E.influence(1); } },
         ],
       },
@@ -547,7 +547,7 @@ export const CARDS = [
       start: {
         choices: [
           { label: t('Tribünden izle'), hours: 2, do: (g, E) => { E.fans(3); E.influence(1); } },
-          { label: t('Locadan izle ($2K)'), hours: 2, goto: 'box', do: (g, E) => { E.cash(-2000); E.rel('club', 8); } },
+          { label: t('Locadan izle ($2K)'), cost: 2000, hours: 2, goto: 'box', do: (g, E) => { E.cash(-2000); E.rel('club', 8); } },
           { label: t('Saha kenarı (sponsorsan)'), hours: 2, when: (g) => g.club?.sponsor, do: (g, E) => { E.influence(3); E.fans(2); return t('Maç sonu basına konuştun'); } },
         ],
       },
@@ -555,8 +555,8 @@ export const CARDS = [
         text: t('Devre arasında kulüp yöneticileri yanına oturdu: "Kulübün size ihtiyacı var."'),
         choices: [
           { label: t('Forma sponsoru ol'), when: (g) => !g.club?.sponsor, do: (g) => { g.club.sponsor = true; return t('Formada artık senin logon var'); } },
-          { label: t('Altyapıya $20K'), do: (g, E) => { E.cash(-20000); E.fans(3); E.later('youth_talent', 6); } },
-          { label: t('Stadyum tabelası ($8K)'), do: (g, E) => { E.cash(-8000); E.customers(10, 4); } },
+          { label: t('Altyapıya $20K'), cost: 20000, do: (g, E) => { E.cash(-20000); E.fans(3); E.later('youth_talent', 6); } },
+          { label: t('Stadyum tabelası ($8K)'), cost: 8000, do: (g, E) => { E.cash(-8000); E.customers(10, 4); } },
           { label: t('Nazikçe reddet'), do: (g, E) => { E.rel('club', -5); } },
         ],
       },
@@ -634,7 +634,7 @@ export const CARDS = [
     title: t('Okul ziyareti daveti'),
     text: t('Müdire Hanım, öğrencilerin "patronla tanışmak" istediğini yazmış. Bir çocuk şimdiden soru listesi hazırlamış.'),
     choices: [
-      { label: t('Kütüphaneye kitap ($3K)'), hours: 1, do: (g, E) => { E.cash(-3000); E.happy(2); E.influence(3); if (g.news) g.news.lastCharity = g.day.day; } },
+      { label: t('Kütüphaneye kitap ($3K)'), cost: 3000, hours: 1, do: (g, E) => { E.cash(-3000); E.happy(2); E.influence(3); if (g.news) g.news.lastCharity = g.day.day; } },
       { label: t('Girişimcilik dersi ver'), hours: 1, do: (g, E) => { E.influence(2); return E.chance(0.4) ? (E.customers(5, 3), t('Bir çocuğun sorusu viral oldu')) : ''; } },
     ],
   },
@@ -644,7 +644,7 @@ export const CARDS = [
     text: t('Şoförler sabah çayında toplanmış; yolların, molaların ve kahvenin acılığının konuşulduğu yer.'),
     choices: [
       { label: t('Çay ısmarla, dinle'), hours: 1, do: (g, E) => { E.cash(-300); E.biz('logistics', 10, 5); E.rel('union', 3); } },
-      { label: t('Yeni mola odası ($6K)'), hours: 1, do: (g, E) => { E.cash(-6000); E.biz('logistics', 5, 30); E.rel('union', 6); } },
+      { label: t('Yeni mola odası ($6K)'), cost: 6000, hours: 1, do: (g, E) => { E.cash(-6000); E.biz('logistics', 5, 30); E.rel('union', 6); } },
     ],
   },
   // ---- 1.2-c Haberler (sekreterin uyarısı) ----
@@ -698,7 +698,7 @@ export const CARDS = [
     skip: (g, E) => { E.influence(-2); return t('Rakip meydanı aldı'); },
     choices: [
       { label: t('İcraatını anlat'), hours: 3, do: (g, E) => { E.influence(5); } },
-      { label: t('Konser + miting ($9K)'), hours: 3, do: (g, E) => { E.cash(-9000); E.influence(8); } },
+      { label: t('Konser + miting ($9K)'), cost: 9000, hours: 3, do: (g, E) => { E.cash(-9000); E.influence(8); } },
       { label: t('Rakibe yüklen'), hours: 3, do: (g, E) => { E.influence(6); E.rel('rival', -15); E.risk(5); } },
     ],
   },
@@ -740,7 +740,7 @@ export const CARDS = [
     title: t('Mahalle derneği kahvaltısı'),
     text: t('Uzun masalar, simitler, çay. Mahallenin dertleri de masada.'),
     choices: [
-      { label: t('Masaları sen öde ($4K)'), hours: 2, do: (g, E) => { E.cash(-4000); E.influence(5); E.happy(2); g.news.lastCharity = g.day.day; } },
+      { label: t('Masaları sen öde ($4K)'), cost: 4000, hours: 2, do: (g, E) => { E.cash(-4000); E.influence(5); E.happy(2); g.news.lastCharity = g.day.day; } },
       { label: t('Katıl, dinle'), hours: 2, do: (g, E) => { E.influence(2); E.later('neighborhood_wish', 1); return t('Mahalle bir istekte bulundu'); } },
     ],
   },
@@ -750,7 +750,7 @@ export const CARDS = [
     text: t('Kahvaltıdaki teyzeler parka oyun alanı istiyor. Biri planı peçeteye çizmiş.'),
     skip: (g, E) => { E.later('broken_promise', 15); return t('Söz verdin sayıldı'); },
     choices: [
-      { label: t('Oyun alanını yaptır ($15K)'), do: (g, E) => { E.cash(-15000); E.influence(6); E.happy(3); g.news.lastCharity = g.day.day; } },
+      { label: t('Oyun alanını yaptır ($15K)'), cost: 15000, do: (g, E) => { E.cash(-15000); E.influence(6); E.happy(3); g.news.lastCharity = g.day.day; } },
       { label: t('Söz ver (sonra bakarız)'), do: (g, E) => { E.later('broken_promise', 15); } },
     ],
   },
@@ -760,7 +760,7 @@ export const CARDS = [
     text: t('Teyzeler peçeteyi çerçeveletip belediyeye asmış: "Oyun alanı nerede?"'),
     choices: [
       { label: t('Özür dile'), do: (g, E) => { E.influence(-6); } },
-      { label: t('Hemen yaptır ($20K)'), do: (g, E) => { E.cash(-20000); E.influence(2); E.happy(2); } },
+      { label: t('Hemen yaptır ($20K)'), cost: 20000, do: (g, E) => { E.cash(-20000); E.influence(2); E.happy(2); } },
     ],
   },
   // ---- 1.2-d Sv.66–80: ekonominin patronu (PLAN-1.2 C4 #21–#30) ----
@@ -774,21 +774,21 @@ export const CARDS = [
       lot1: {
         text: t('1. lot: yerel bir ressamın "Kasaba Sabahı" tablosu. Açılış $20K.'),
         choices: [
-          { label: t('Teklif ver ($20K+)'), goto: 'lot2', do: (g, E) => (E.relChance('rival', 0.6) ? (E.cash(-22000), E.influence(4), t('Tablo senin')) : t('Ucuzcu Kardeşler son anda kaptı')) },
+          { label: t('Teklif ver ($20K+)'), cost: 22000, goto: 'lot2', do: (g, E) => (E.relChance('rival', 0.6) ? (E.cash(-22000), E.influence(4), t('Tablo senin')) : t('Ucuzcu Kardeşler son anda kaptı')) },
           { label: t('Bu lotu geç'), goto: 'lot2', do: () => '' },
         ],
       },
       lot2: {
         text: t('2. lot: "Başkanla bir akşam yemeği". Salonda kıkırdamalar.'),
         choices: [
-          { label: t('Teklif ver ($15K)'), goto: 'lot3', do: (g, E) => { E.cash(-15000); E.rel('mayor', 20); } },
+          { label: t('Teklif ver ($15K)'), cost: 15000, goto: 'lot3', do: (g, E) => { E.cash(-15000); E.rel('mayor', 20); } },
           { label: t('Bu lotu geç'), goto: 'lot3', do: () => '' },
         ],
       },
       lot3: {
         text: t('Son lot: Kasaba Stadyumu\'nun isim hakkı (5 sezon). Salon sessiz.'),
         choices: [
-          { label: t('Stadyuma adını ver ($40K)'), do: (g, E) => { E.cash(-40000); E.fans(10); E.customers(5, 30); g.news.lastCharity = g.day.day; } },
+          { label: t('Stadyuma adını ver ($40K)'), cost: 40000, fixed: true, do: (g, E) => { E.cash(-40000); E.fans(10); E.customers(5, 30); g.news.lastCharity = g.day.day; } },
           { label: t('Hiçbir şey alma'), do: (g, E) => { E.influence(1); } },
         ],
       },
@@ -842,7 +842,7 @@ export const CARDS = [
     skip: (g, E) => { E.customers(-8, 20); return t('Rakip zincir şehre girdi'); },
     choices: [
       { label: t('Ortaklık kur'), hours: 1, do: (g, E) => { E.cash(30000); E.customers(-5, 10); E.rel('investor', 5); } },
-      { label: t('Arsayı sen kap ($50K)'), hours: 1, do: (g, E) => { E.cash(-50000); E.influence(2); return t('Zincirin yeri kalmadı'); } },
+      { label: t('Arsayı sen kap ($50K)'), cost: 50000, fixed: true, hours: 1, do: (g, E) => { E.cash(-50000); E.influence(2); return t('Zincirin yeri kalmadı'); } },
       { label: t('Belediyeye lobi yap'), hours: 1, do: (g, E) => { E.risk(10); return E.relChance('mayor', 0.5) ? t('Ruhsat çıkmadı, zincir geri döndü') : (E.customers(-8, 20), t('Rakip zincir şehre girdi')); } },
     ],
   },
@@ -879,7 +879,7 @@ export const CARDS = [
     title: t('Fabrikada güvenlik tatbikatı'),
     text: t('İş güvenliği uzmanı raporunu bıraktı: "Yangın merdiveni var ama nerede olduğunu kimse bilmiyor."'),
     choices: [
-      { label: t('Güvenlik yatırımı ($25K)'), do: (g, E) => { E.cash(-25000); E.rel('union', 5); } },
+      { label: t('Güvenlik yatırımı ($25K)'), cost: 25000, do: (g, E) => { E.cash(-25000); E.rel('union', 5); } },
       { label: t('Ertele'), do: (g, E) => { if (E.chance(0.15)) E.later('factory_accident', 3); } },
     ],
   },
@@ -907,9 +907,9 @@ export const CARDS = [
     title: t('Şehir Zirvesi: büyük projeler'),
     text: t('Fuar alanında şehrin geleceği masada. Üç maket, üç fiyat etiketi.'),
     choices: [
-      { label: t('Metro hattı ($300K)'), hours: 3, do: (g, E) => { E.cash(-300000); E.happy(10); E.customers(10, 60); } },
-      { label: t('Teknopark ($200K)'), hours: 3, do: (g, E) => { E.cash(-200000); E.biz('all', 5, 60); E.rel('investor', 10); } },
-      { label: t('Sahil yolu ($150K)'), hours: 3, do: (g, E) => { E.cash(-150000); E.biz('hotel', 15, 60); E.biz('restaurant', 15, 60); E.happy(4); } },
+      { label: t('Metro hattı ($300K)'), cost: 300000, fixed: true, hours: 3, do: (g, E) => { E.cash(-300000); E.happy(10); E.customers(10, 60); } },
+      { label: t('Teknopark ($200K)'), cost: 200000, fixed: true, hours: 3, do: (g, E) => { E.cash(-200000); E.biz('all', 5, 60); E.rel('investor', 10); } },
+      { label: t('Sahil yolu ($150K)'), cost: 150000, fixed: true, hours: 3, do: (g, E) => { E.cash(-150000); E.biz('hotel', 15, 60); E.biz('restaurant', 15, 60); E.happy(4); } },
     ],
   },
   {
@@ -939,7 +939,7 @@ export const CARDS = [
     text: t('Şehir çocuk hastanesi için koşuyor. Başlangıç çizgisinde senin adının yazılı olduğu boş bir forma var.'),
     choices: [
       { label: t('Koş!'), hours: 2, do: (g, E) => { E.influence(3); E.happy(1); g.news.lastCharity = g.day.day; return E.chance(0.3) ? t('Sondan ikinci oldun ama çok alkışlandın') : ''; } },
-      { label: t('Sponsor ol ($5K)'), anywhere: true, do: (g, E) => { E.cash(-5000); E.influence(3); g.news.lastCharity = g.day.day; } },
+      { label: t('Sponsor ol ($5K)'), cost: 5000, anywhere: true, do: (g, E) => { E.cash(-5000); E.influence(3); g.news.lastCharity = g.day.day; } },
     ],
   },
   {
@@ -956,8 +956,8 @@ export const CARDS = [
     title: t('Öğretmenler laboratuvar istiyor'),
     text: t('İlkokulun fen laboratuvarında tek mikroskop var, o da 1987 model.'),
     choices: [
-      { label: t('Laboratuvarı donat ($8K)'), do: (g, E) => { E.cash(-8000); E.happy(3); E.influence(3); g.news.lastCharity = g.day.day; } },
-      { label: t('Mikroskop gönder ($1K)'), do: (g, E) => { E.cash(-1000); E.influence(1); } },
+      { label: t('Laboratuvarı donat ($8K)'), cost: 8000, do: (g, E) => { E.cash(-8000); E.happy(3); E.influence(3); g.news.lastCharity = g.day.day; } },
+      { label: t('Mikroskop gönder ($1K)'), cost: 1000, do: (g, E) => { E.cash(-1000); E.influence(1); } },
       { label: t('Şimdilik olmaz'), do: () => '' },
     ],
   },
@@ -976,8 +976,8 @@ export const CARDS = [
     title: t('Sel uyarısı'),
     text: t('Dere taşabilir. Depodaki paletler yerde, belediyenin kum torbaları bitti.'),
     choices: [
-      { label: t('Kum torbası ve pompa al ($3K)'), do: (g, E) => { E.cash(-3000); } },
-      { label: t('Mahalleye de dağıt ($9K)'), do: (g, E) => { E.cash(-9000); E.influence(4); E.happy(3); } },
+      { label: t('Kum torbası ve pompa al ($3K)'), cost: 3000, do: (g, E) => { E.cash(-3000); } },
+      { label: t('Mahalleye de dağıt ($9K)'), cost: 9000, do: (g, E) => { E.cash(-9000); E.influence(4); E.happy(3); } },
       { label: t('Şansını dene'), do: (g, E) => (E.chance(0.4) ? (E.biz('all', -25, 2), t('Depo su aldı')) : t('Fırtına teğet geçti')) },
     ],
   },
@@ -996,8 +996,8 @@ export const CARDS = [
     title: t('Transfer döneminde yıldız pazarlığı'),
     text: t('Menajer telefonu kapatmadan konuşuyor: "Üç kulüp daha istiyor, karar bugün."'),
     choices: [
-      { label: t('Transfer et ($25K)'), hours: 1, do: (g, E) => { E.cash(-25000); g.club.strength = Math.min(90, g.club.strength + 5); E.fans(6); } },
-      { label: t('Kiralık al ($8K)'), hours: 1, do: (g, E) => { E.cash(-8000); g.club.strength = Math.min(90, g.club.strength + 2); E.fans(2); } },
+      { label: t('Transfer et ($25K)'), cost: 25000, hours: 1, do: (g, E) => { E.cash(-25000); g.club.strength = Math.min(90, g.club.strength + 5); E.fans(6); } },
+      { label: t('Kiralık al ($8K)'), cost: 8000, hours: 1, do: (g, E) => { E.cash(-8000); g.club.strength = Math.min(90, g.club.strength + 2); E.fans(2); } },
       { label: t('Bütçe yok'), hours: 1, do: (g, E) => { E.fans(-2); } },
     ],
   },
@@ -1006,7 +1006,7 @@ export const CARDS = [
     title: t('Borsada söylenti: "holding zorda"'),
     text: t('Sosyal medyada bir hesap holdingin batacağını iddia ediyor. Hesabın profil fotoğrafı bir patates.'),
     choices: [
-      { label: t('Geri alım yap ($30K)'), do: (g, E) => { E.cash(-30000); E.rel('investor', 5); return t('📈 hisse +%6'); } },
+      { label: t('Geri alım yap ($30K)'), cost: 30000, do: (g, E) => { E.cash(-30000); E.rel('investor', 5); return t('📈 hisse +%6'); } },
       { label: t('Açıklama yap'), do: (g, E) => (E.chance(0.6) ? t('📈 söylenti söndü') : t('📉 hisse −%4')) },
       { label: t('Görmezden gel'), do: () => t('📉 hisse −%3') },
     ],
@@ -1026,7 +1026,7 @@ export const CARDS = [
     text: t('Balonlar şişirildi, konfeti topları hazır. Sunucu "patron kurdeleyi keser mi?" diye soruyor.'),
     choices: [
       { label: t('Kurdeleyi kes, konuş'), hours: 1, do: (g, E) => { E.biz('mall', 15, 5); E.influence(2); } },
-      { label: t('Çekiliş yap ($10K)'), hours: 1, do: (g, E) => { E.cash(-10000); E.biz('mall', 25, 5); E.happy(2); } },
+      { label: t('Çekiliş yap ($10K)'), cost: 10000, hours: 1, do: (g, E) => { E.cash(-10000); E.biz('mall', 25, 5); E.happy(2); } },
     ],
   },
   {
@@ -1034,7 +1034,7 @@ export const CARDS = [
     title: t('Limanda gemi rötarı'),
     text: t('Fırtına yüzünden üç gemi açıkta bekliyor. Kaptanlardan biri telsizden şarkı söylüyor.'),
     choices: [
-      { label: t('Ek römorkör kirala ($7K)'), do: (g, E) => { E.cash(-7000); } },
+      { label: t('Ek römorkör kirala ($7K)'), cost: 7000, do: (g, E) => { E.cash(-7000); } },
       { label: t('Bekle'), do: (g, E) => { E.biz('port', -30, 2); } },
     ],
   },
@@ -1052,7 +1052,7 @@ export const CARDS = [
     title: t('Stadyumda yaz konseri'),
     text: t('Ünlü bir grup sahnede. Organizatör "sponsor yayında anons edilir" diyor.'),
     choices: [
-      { label: t('Locadan izle, sponsor ol ($6K)'), hours: 2, do: (g, E) => { E.cash(-6000); E.customers(8, 3); E.fans(3); } },
+      { label: t('Locadan izle, sponsor ol ($6K)'), cost: 6000, hours: 2, do: (g, E) => { E.cash(-6000); E.customers(8, 3); E.fans(3); } },
       { label: t('Tribünde halkla izle'), hours: 2, do: (g, E) => { E.influence(2); E.happy(1); } },
     ],
   },
@@ -1081,7 +1081,7 @@ export const CARDS = [
     title: t('Komşular otopark kalabalığından şikâyetçi'),
     text: t('Bir komşu, arabasının önüne park eden müşteriye not bırakmış: "Bir dahakine lastik."'),
     choices: [
-      { label: t('Otopark görevlisi tut ($1.5K)'), do: (g, E) => { E.cash(-1500); E.happy(1); } },
+      { label: t('Otopark görevlisi tut ($1.5K)'), cost: 1500, do: (g, E) => { E.cash(-1500); E.happy(1); } },
       { label: t('Komşulara indirim kuponu dağıt'), do: (g, E) => { E.cash(-800); E.customers(3, 3); } },
       { label: t('Umursama'), do: (g, E) => { E.happy(-1); } },
     ],
@@ -1091,8 +1091,8 @@ export const CARDS = [
     title: t('Bir tedarikçi iflasın eşiğinde'),
     text: t('Yıllardır mal aldığın ambalaj firması batmak üzere. Sahibi telefonda ağlıyor.'),
     choices: [
-      { label: t('Satın al ($12K)'), do: (g, E) => { E.cash(-12000); E.biz('all', 4, 20); E.rel('union', 4); } },
-      { label: t('Avans ver ($4K)'), do: (g, E) => { E.cash(-4000); E.happy(1); } },
+      { label: t('Satın al ($12K)'), cost: 12000, do: (g, E) => { E.cash(-12000); E.biz('all', 4, 20); E.rel('union', 4); } },
+      { label: t('Avans ver ($4K)'), cost: 4000, do: (g, E) => { E.cash(-4000); E.happy(1); } },
       { label: t('Başka tedarikçi bul'), do: (g, E) => { E.biz('all', -3, 3); } },
     ],
   },
@@ -1128,7 +1128,7 @@ export const CARDS = [
     title: t('Rakip en iyi müdürünü transfer etmeye çalışıyor'),
     text: t('Ucuzcu Kardeşler, işletme müdürlerinden birine iki katı maaş teklif etmiş.'),
     choices: [
-      { label: t('Maaşına zam yap ($5K)'), do: (g, E) => { E.cash(-5000); E.biz('all', 3, 10); } },
+      { label: t('Maaşına zam yap ($5K)'), cost: 5000, do: (g, E) => { E.cash(-5000); E.biz('all', 3, 10); } },
       { label: t('Bırak gitsin'), do: (g, E) => { E.biz('all', -6, 5); E.rel('rival', 3); } },
     ],
   },
@@ -1137,8 +1137,8 @@ export const CARDS = [
     title: t('Cadde festivali için sponsor aranıyor'),
     text: t('Bando, pamuk şeker ve dev bir balon. Belediye "ana sponsor" arıyor.'),
     choices: [
-      { label: t('Ana sponsor ol ($10K)'), do: (g, E) => { E.cash(-10000); E.customers(15, 2); E.influence(3); } },
-      { label: t('Stand aç ($2K)'), do: (g, E) => { E.cash(-2000); E.customers(6, 2); } },
+      { label: t('Ana sponsor ol ($10K)'), cost: 10000, do: (g, E) => { E.cash(-10000); E.customers(15, 2); E.influence(3); } },
+      { label: t('Stand aç ($2K)'), cost: 2000, do: (g, E) => { E.cash(-2000); E.customers(6, 2); } },
       { label: t('Katılma'), do: () => '' },
     ],
   },
@@ -1147,7 +1147,7 @@ export const CARDS = [
     title: t('Online sipariş sistemine siber saldırı'),
     text: t('Sitede sadece dans eden bir kedi gif\'i görünüyor. Müşteriler eğleniyor ama sipariş veremiyor.'),
     choices: [
-      { label: t('Güvenlik firması tut ($7K)'), do: (g, E) => { E.cash(-7000); } },
+      { label: t('Güvenlik firması tut ($7K)'), cost: 7000, do: (g, E) => { E.cash(-7000); } },
       { label: t('Stajyere çözdür'), do: (g, E) => (E.chance(0.5) ? t('Stajyer çözdü!') : (E.customers(-8, 2), t('Site iki gün kapalı kaldı'))) },
     ],
   },
@@ -1174,7 +1174,7 @@ export const CARDS = [
     title: t('Çalışanlar için emeklilik fonu önerisi'),
     text: t('İnsan kaynakları müdürü bir sunum hazırlamış. Slaytlarda çok fazla ok işareti var.'),
     choices: [
-      { label: t('Fonu kur ($15K)'), do: (g, E) => { E.cash(-15000); E.rel('union', 15); E.biz('all', 5, 30); } },
+      { label: t('Fonu kur ($15K)'), cost: 15000, do: (g, E) => { E.cash(-15000); E.rel('union', 15); E.biz('all', 5, 30); } },
       { label: t('Seneye'), do: (g, E) => { E.rel('union', -3); } },
     ],
   },
@@ -1192,7 +1192,7 @@ export const CARDS = [
     title: t('Bir broker "kaçırılmaz hisse" fısıldıyor'),
     text: t('Broker ceketinin içinden bir kâğıt çıkardı: üzerinde sadece "AL!" yazıyor.'),
     choices: [
-      { label: t('$20K yatır'), do: (g, E) => (E.chance(0.5) ? (E.cash(16000), t('Hisse uçtu!')) : (E.cash(-20000), t('Hisse çakıldı'))) },
+      { label: t('$20K yatır'), cost: 20000, do: (g, E) => (E.chance(0.5) ? (E.cash(16000), t('Hisse uçtu!')) : (E.cash(-20000), t('Hisse çakıldı'))) },
       { label: t('İçeriden bilgi mi? Reddet'), do: (g, E) => { E.risk(-3); } },
     ],
   },
@@ -1210,7 +1210,7 @@ export const CARDS = [
     title: t('Yer hizmetleri iş bıraktı'),
     text: t('Bavullar pistte sıraya dizilmiş. Bir yolcu bavulunun üstünde uyuyor.'),
     choices: [
-      { label: t('Zam ver ($12K)'), do: (g, E) => { E.cash(-12000); E.rel('union', 8); } },
+      { label: t('Zam ver ($12K)'), cost: 12000, do: (g, E) => { E.cash(-12000); E.rel('union', 8); } },
       { label: t('Taşeron getir'), do: (g, E) => { E.biz('airport', -20, 3); E.rel('union', -12); } },
     ],
   },
@@ -1219,8 +1219,8 @@ export const CARDS = [
     title: t('Eski Çarşı\'da müze açılacak'),
     text: t('Kazıda bir Roma sikkesi ve çok eski bir yazar kasa çıktı. Müze için bağış aranıyor.'),
     choices: [
-      { label: t('Müzeyi sen kur ($50K)'), do: (g, E) => { E.cash(-50000); E.influence(6); E.happy(4); g.news.lastCharity = g.day.day; } },
-      { label: t('Yazar kasayı satın al ($5K)'), do: (g, E) => { E.cash(-5000); E.customers(3, 10); return t('Kasa marketinde sergileniyor'); } },
+      { label: t('Müzeyi sen kur ($50K)'), cost: 50000, fixed: true, do: (g, E) => { E.cash(-50000); E.influence(6); E.happy(4); g.news.lastCharity = g.day.day; } },
+      { label: t('Yazar kasayı satın al ($5K)'), cost: 5000, do: (g, E) => { E.cash(-5000); E.customers(3, 10); return t('Kasa marketinde sergileniyor'); } },
     ],
   },
   {
@@ -1228,7 +1228,7 @@ export const CARDS = [
     title: t('Üniversite adına bir kürsü açmak istiyor'),
     text: t('"Perakende ve Girişimcilik Kürsüsü". Rektör senin adını önermiş.'),
     choices: [
-      { label: t('Bursları da sen ver ($80K)'), do: (g, E) => { E.cash(-80000); E.influence(8); E.happy(3); } },
+      { label: t('Bursları da sen ver ($80K)'), cost: 80000, fixed: true, do: (g, E) => { E.cash(-80000); E.influence(8); E.happy(3); } },
       { label: t('Sadece adını ver'), do: (g, E) => { E.influence(2); } },
     ],
   },
@@ -1237,7 +1237,7 @@ export const CARDS = [
     title: t('Kuzey köyleri yol istiyor'),
     text: t('Köylerden gelen heyet traktörle gelmiş. Traktör belediyenin önünde park halinde.'),
     choices: [
-      { label: t('Yolu yaptır ($120K)'), do: (g, E) => { E.cash(-120000); E.happy(6); E.biz('farm', 10, 60); } },
+      { label: t('Yolu yaptır ($120K)'), cost: 120000, fixed: true, do: (g, E) => { E.cash(-120000); E.happy(6); E.biz('farm', 10, 60); } },
       { label: t('Bütçeye koy (seneye)'), do: (g, E) => { E.influence(-2); } },
     ],
   },

@@ -1,4 +1,4 @@
-# Devam notu (Claude Code için) — 8 Aralık 2026
+# Devam notu (Claude Code için) — 9 Aralık 2026
 
 Bu dosya uzun geliştirme sohbetinin kaldığı yeri özetler; yeni oturum (ör. kullanıcının bilgisayarında) buradan devam eder.
 Genel kurallar ve sistemler: `CLAUDE.md`. Planlar: `docs/PLAN-1.1.md`, `docs/PLAN-1.2.md`. Seviye tasarımı: `docs/LEVELS.md`.
@@ -11,6 +11,14 @@ Kullanıcıyla Türkçe konuşulur; büyük değişiklikten önce seçenekler so
   - 1.2: harita sol taraf + uzun yol, ⚙️ Yönet alanı, tablette banka, genel müdür 2.0, plaza ofisi + sekreter + günlük ajanda +
     ilişkiler, makam aracı + Şehir Bulvarı + mekân iç sahneleri, haber sistemi (gazete, Manşet TV), toplam 121 ajanda maddesi.
   - 1.3: plazada CEO çubuğu, serbest sürüş, Sv.40+ günü 💎10 ile tamamla, seçim dönemi 24 gün, kulüp adaylığı.
+  - 9 Aralık (yerel oturum, Mac mini): ajanda kartı para çarpanı en fazla `CEO.scaleMax` (5×), büyük projeler `fixed: true`
+    (çarpılmaz), etiketli seçeneklerde `cost` → düğmede gerçek tutar (`events.labelOf`), yetmeyen seçenek kapalı ("Yetersiz
+    bakiye", `events.canPay`: nakit + mevduat + kalan kredi); `E.cash` nakdi eksiye düşürmez (önce mevduat, kalanı banka borcu),
+    nakliye ücreti de. Sebep: Sv.80+ şirket değeri ~$15M → çarpan ~38 → "Metro ($300K)" $11M çekiyor, nakit eksiye düşünce
+    maaş ödenemiyor ve işe alma kapanıyordu. Sesler: j_quest/j_levelup/j_party/j_reward yanlış ("kaybettin") melodilerdi,
+    Kenney Music Jingles'tan yükselenlerle değişti; başarıma ses (`achieve` → j_achieve). Kutlamada disko müziği
+    `music.cue('party')` ile hemen başlar (kutlama sırasında `game.update` erken döndüğü için `react` çağrılmıyordu).
+- Yerel geliştirme (Mac mini): Node `~/.local/node`, gh `~/.local/bin` (PATH `~/.zprofile`), depo `~/Desktop/CLAUDE/MarketGame`.
 - TestFlight gönderimi: önce `main`'e push (simülatör derlemesi), o bitince
   `gh api -X POST repos/hiinanoz/MarketGame/actions/workflows/ios.yml/dispatches -f ref=main -F 'inputs[testflight]=true'`.
   Aynı anda `main`'e push yapma (eşzamanlılık kuralı çalışan TestFlight işini iptal eder).

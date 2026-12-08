@@ -42,6 +42,7 @@ export class Achievements {
     this.t -= dt;
     if (this.t > 0) return;
     this.t = 3;
+    let sound = false;
     for (const a of ACHIEVEMENTS) {
       if (this.earned.has(a.id)) continue;
       let ok = false;
@@ -51,7 +52,9 @@ export class Achievements {
       this.game.hud.toast(`🏆 ${t('Başarım: {name}', { name: `${a.emoji} ${a.name}` })}`);
       platform.achievement(a.id);
       platform.haptic('MEDIUM');
+      sound = true;
     }
+    if (sound) this.game.audio.play('achieve'); // aynı anda birden çok başarımda tek ses
   }
 
   /** Game Center'a sonradan bağlanınca önceki başarımları da bildir. */

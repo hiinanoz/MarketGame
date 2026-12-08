@@ -360,7 +360,10 @@ export class Business {
         // Kendi lojistik firman yoksa dış nakliye ücreti
         if (!this.game.holding.logisticsOwned) {
           const fee = n * LOGISTICS.freightPerCrate;
-          this.game.money -= fee;
+          // Nakit eksiye düşmez: yetmeyen kısım banka borcuna yazılır
+          const pay = Math.min(fee, Math.max(0, Math.floor(this.game.money)));
+          this.game.money -= pay;
+          if (fee > pay) this.game.bank.debt += fee - pay;
           this.today.freight += fee;
         }
       }

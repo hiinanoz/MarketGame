@@ -10,13 +10,15 @@ const SOUNDS = {
   beat: [[98, 0.09], [196, 0.05]],
   // Seviye kutlaması: yükselen arpej + parlak bitiş
   levelup: [[523, 0.09], [659, 0.09], [784, 0.09], [1047, 0.12], [784, 0.07], [1047, 0.1], [1319, 0.1], [1568, 0.32]],
+  // Başarım: kısa yükselen fanfar (dosya yüklenemezse)
+  achieve: [[659, 0.08], [784, 0.08], [1047, 0.08], [1319, 0.24]],
 };
 
 // Gerçek ses efektleri (Kenney ses paketleri, CC0): src/assets/sfx/*.mp3 — adın sonundaki rakam
 // aynı sesin çeşitleri (rastgele seçilir). Yüklenemezse yukarıdaki sentez sesleri çalar.
 const SFX_URLS = import.meta.glob('./assets/sfx/*.mp3', { eager: true, query: '?url', import: 'default' });
-const SFX_ALIAS = { levelup: 'j_levelup', quest: 'j_quest', reward: 'j_reward', party: 'j_party' };
-const NO_PITCH = new Set(['j_levelup', 'j_quest', 'j_reward', 'j_party', 'click', 'open', 'close']);
+const SFX_ALIAS = { levelup: 'j_levelup', quest: 'j_quest', reward: 'j_reward', party: 'j_party', achieve: 'j_achieve' };
+const NO_PITCH = new Set(['j_levelup', 'j_quest', 'j_reward', 'j_party', 'j_achieve', 'click', 'open', 'close']);
 
 export class Audio {
   constructor() {

@@ -4,6 +4,9 @@ import { formatMoney } from './hud.js';
 import { CARDS } from './eventcards.js';
 import { VENUES } from './venues.js';
 
+/** 40000 → "40K", 1500 → "1.5K", 2500000 → "2.5M" */
+const moneyShort = (n) => (n >= 1e6 ? `${Math.round(n / 1e5) / 10}M` : n >= 1000 ? `${Math.round(n / 100) / 10}K` : `${n}`);
+
 // Günlük ajanda (1.2): her sabah sekreter günün listesini getirir (holding büyüdükçe 2–3'ten 4–6'ya).
 // Madde türleri: 🗂️ karar (gün içinde ne zaman istersen), 🎟️ etkinlik / 🤝 toplantı / ⚽ maç (saat aralığı var;
 // katılmak oyun saatini ilerletir, aynı saatteki iki etkinliğe gidilemez). Etkinlikler çok adımlı olabilir
@@ -62,7 +65,28 @@ export class Events {
   /** Para etkilerinin ölçeği: holding büyüdükçe tutarlar da büyür. */
   get scale() {
     const g = this.game;
-    return Math.max(1, Math.round((g.finance?.companyValue ?? 0) / CEO.scaleDiv));
+    return Math.min(CEO.scaleMax, Math.max(1, Math.round((g.finance?.companyValue ?? 0) / CEO.scaleDiv)));
+  }
+
+  /** Seçeneğin gerçek bedeli (etiketteki tutar × çarpan; `fixed` seçenekler çarpılmaz). */
+  costOf(ch) {
+    return ch.cost ? ch.cost * (ch.fixed ? 1 : this.scale) : 0;
+  }
+
+  /** Bu bedel karşılanabilir mi: nakit + mevduat + kalan kredi hakkı. */
+  canPay(ch) {
+    const g = this.game;
+    const cost = this.costOf(ch);
+    return !cost || Math.max(0, g.money) + g.bank.deposit + g.bank.available >= cost;
+  }
+
+  /** Etiketteki tutarı gerçek bedelle değiştir ("$8K" ya da "8 000 $" biçimi). */
+  labelOf(ch, vars) {
+    const text = t(ch.label, vars);
+    if (!ch.cost || ch.fixed || this.scale === 1) return text;
+    const real = `$${moneyShort(this.costOf(ch))}`;
+    if (/\$\d+(?:\.\d+)?K\+?/.test(text)) return text.replace(/\$\d+(?:\.\d+)?K/, real);
+    return text.replace(/\d[\d\s  .,]*\s?\$/, real);
   }
 
   eligible(card) {
@@ -204,7 +228,8 @@ export class Events {
     const step = this.stepOf(card, entry);
     const choice = step.choices[index] ?? step.choices[0];
     if (!auto && choice.when && !choice.when(g, entry.vars)) return;
-    const fx = this.effects(entry.vars);
+    if (!auto && !this.canPay(choice)) return;
+    const fx = this.effects(entry.vars, { fixed: choice.fixed });
     let extra = '';
     try { extra = choice.do?.(g, fx, entry.vars) ?? ''; } catch (e) { console.error(e); }
     if (fx.jailed) extra = [extra, `⛓️ ${t('Hapis cezası')}`].filter(Boolean).join(' · ');
@@ -338,8 +363,10 @@ export class Events {
         const ok = !ch.when || ch.when(g, a.vars);
         if (!ok && ch.hideIfNot) return '';
         const hrs = ch.hours ? ` <small>· ${t('{n} saat', { n: ch.hours })}</small>` : '';
-        const can = (open || (ch.anywhere && this.isOpen(a))) && ok;
-        return `<button data-card="${a.id}" data-i="${i}" class="${i === c.def && c.mandatory ? 'def' : ''}" ${can ? '' : 'disabled'}>${t(ch.label, a.vars)}${hrs}</button>`;
+        const pay = this.canPay(ch);
+        const can = (open || (ch.anywhere && this.isOpen(a))) && ok && pay;
+        const poor = pay ? '' : ` <small>· ${t('Yetersiz bakiye')}</small>`;
+        return `<button data-card="${a.id}" data-i="${i}" class="${i === c.def && c.mandatory ? 'def' : ''}" ${can ? '' : 'disabled'}>${this.labelOf(ch, a.vars)}${hrs}${poor}</button>`;
       }).join('');
       const progress = a.labels?.length ? `<p class="ag-prog">✔︎ ${a.labels.join(' → ')}${a.sum.length ? ` · ${a.sum.join(' · ')}` : ''}</p>` : '';
       return `<div class="ceo-card ag-${kind}${open ? '' : ' ag-later'}"><div class="ceo-card-h"><span class="ce">${c.emoji}</span><b>${t(c.title, a.vars)}</b></div>
@@ -378,19 +405,34 @@ export class Events {
   }
 
   /** Kart seçeneklerinin kullandığı etki yardımcıları (özet metni de üretir). */
-  effects(vars = {}) {
+  effects(vars = {}, { fixed = false } = {}) {
     const g = this.game;
     const ev = this;
     const summary = [];
     const sign = (n) => (n >= 0 ? `+$${formatMoney(n)}` : `−$${formatMoney(-n)}`);
+    const scale = fixed ? 1 : ev.scale;
     return {
       summary,
       vars,
-      scale: ev.scale,
-      /** Para (holding büyüklüğüyle ölçeklenir). */
+      scale,
+      /** Para (holding büyüklüğüyle ölçeklenir). Nakit hiç eksiye düşmez: önce mevduat, kalanı banka borcu. */
       cash(n) {
-        const v = Math.round(n * ev.scale);
-        g.money += v;
+        const v = Math.round(n * scale);
+        if (v >= 0) g.money += v;
+        else {
+          let due = -v;
+          const fromCash = Math.min(due, Math.max(0, Math.floor(g.money)));
+          g.money -= fromCash;
+          due -= fromCash;
+          const fromDep = Math.min(due, g.bank.deposit);
+          g.bank.deposit -= fromDep;
+          due -= fromDep;
+          if (due > 0) {
+            g.bank.debt += due;
+            summary.push(`💵 ${sign(v)} (${t('${n} borca yazıldı', { n: formatMoney(due) })})`);
+            return v;
+          }
+        }
         summary.push(`💵 ${sign(v)}`);
         return v;
       },

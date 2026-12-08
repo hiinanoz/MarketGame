@@ -63,6 +63,7 @@ export class Celebration {
     }
     this.el.classList.remove('hidden');
     g.audio.play('party', 1.2);
+    g.music?.cue('party'); // disko müziği hemen başlasın
     this.beatT = 0;
     g.platform?.haptic?.('HEAVY');
   }
@@ -97,9 +98,9 @@ export class Celebration {
       c.root.rotation.y += Math.sin(this.t * 6 + c.position.x) * dt * 0.8;
       c.mixer.update(dt);
     }
-    // Davul ritmi
+    // Davul ritmi (yalnız müzik kapalıyken; açıksa disko müziğinin kendi davulu var)
     this.beatT -= dt;
-    if (this.beatT <= 0) {
+    if (this.beatT <= 0 && !g.music?.playing) {
       this.beatT = 0.45;
       g.audio.play('beat', 0.7);
     }
@@ -128,6 +129,7 @@ export class Celebration {
       this.el.innerHTML = '';
     }
     g.day.applyLighting();
+    g.music?.react(g); // kutlama bitti: günün müziğine dön
   }
 }
 

@@ -19,3 +19,5 @@
 
 	Follow on Twitter for updates:
 	@KenneyNL
+	j_*.mp3 (görev, ödül, seviye, kutlama, başarım): Kenney "Music Jingles" (CC0)
+	j_levelup = jingles_STEEL02, j_quest = jingles_PIZZI10, j_reward = jingles_PIZZI02, j_party = jingles_STEEL10, j_achieve = jingles_STEEL15 (başarım)
