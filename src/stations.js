@@ -339,6 +339,22 @@ export class Pallet {
     return [this.x, this.zoneZ];
   }
 
+  /** Oyuncunun geri bıraktığı kasa paletine uçarak döner. */
+  takeBack(mesh) {
+    if (this.stock >= this.capacity) return false;
+    this.stock++;
+    if (this.crates.length < VISIBLE_PER_PALLET) {
+      const idx = this.crates.length;
+      this.crates.push(mesh);
+      this.game.fx.fly(mesh, this.stackRoot, this.slot(idx), { duration: 0.4, arc: 2.5 });
+    } else {
+      // Yığın zaten görünür en üst sınırda: kasa palete uçup kaybolur
+      this.game.fx.fly(mesh, this.stackRoot, this.slot(VISIBLE_PER_PALLET - 1), { duration: 0.4, arc: 2.5, onDone: () => mesh.removeFromParent() });
+    }
+    this.redraw();
+    return true;
+  }
+
   /** Karakterin yığınına bir kasa verir. */
   giveTo(char) {
     if (char.full || this.stock <= 0) return false;
@@ -359,6 +375,54 @@ export class Pallet {
     return true;
   }
 }
+
+// ---- Kasa iade köşesi --------------------------------------------------------------
+
+/**
+ * Depo köşesindeki boş kasa yığını: oyuncu yanına gelince elindeki kasalar
+ * kendi ürününün paletine uçarak geri döner (palette yer varsa).
+ */
+export class ReturnSpot {
+  constructor(game, x, z) {
+    this.game = game;
+    this.x = x;
+    this.z = z;
+    const c = padCanvas(256, 256);
+    const ctx = c.getContext('2d');
+    drawZone(ctx, 256, 256, { color: '#8fd3ff', fill: 'rgba(80,170,255,0.28)' });
+    ctx.font = '64px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('↩️', 128, 214);
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    this.zone = flatPlane([2.1, 2.1], tex);
+    this.zone.position.set(x, 0.03, z);
+    game.scene.add(this.zone);
+  }
+
+  inRange(p) {
+    return Math.hypot(p.x - this.x, p.z - this.z) < RETURN_RADIUS;
+  }
+
+  /** Bir kasayı geri gönder (true: gönderildi). Yer olmayan ürünler elde kalır. */
+  returnOne(char) {
+    const pallets = this.game.depot.pallets;
+    for (let i = char.stack.length - 1; i >= 0; i--) {
+      const e = char.stack[i];
+      if (e.landing) continue;
+      const pal = pallets.get(e.product);
+      if (!pal || pal.space <= 0) continue;
+      const got = char.take(e.product);
+      if (!got) continue;
+      pal.takeBack(got.mesh);
+      this.game.audio.play('drop');
+      return true;
+    }
+    return false;
+  }
+}
+const RETURN_RADIUS = 1.05;
 
 // ---- Para yığını -------------------------------------------------------------------
 

@@ -1,10 +1,21 @@
 import * as THREE from 'three';
-import { character, animationClips, prop } from './assets.js';
+import { character, animationClips, prop, CUSTOMER_LOOKS } from './assets.js';
 import { PRODUCTS } from './config.js';
 import { makeGood } from './goods.js';
 
 let capParts = null;
-const TOWN_HAIR = ['#7a4a26', '#2b2522', '#e3b33c', '#b4442a', '#5a3a22'];
+// Kasabalıya eklenen saçın rengi: modelin kendi saçı (Şövalye kahverengi, Büyücü siyah);
+// müşterilerde doku renkleri döndürüldüğü için (assets.js → variantMaterial) aynı dönüş uygulanır.
+function townHairCss(modelName, look) {
+  if (modelName === 'Mage') return '#2b2522';
+  const c = new THREE.Color('#7a4a26');
+  if (typeof look === 'number') {
+    const hsl = { h: 0, s: 0, l: 0 };
+    c.getHSL(hsl);
+    c.setHSL((hsl.h + look / CUSTOMER_LOOKS + 0.07) % 1, Math.min(1, hsl.s * 1.05), hsl.l);
+  }
+  return `#${c.getHexString()}`;
+}
 const CAP_Y = 0.95; // baş kemiği uzayında şapka yüksekliği
 const CRATE_SCALE = 0.42;          // 2x2 birimlik kasa → ~0.84 birim
 export const CRATE_HEIGHT = 0.36;  // yığında bir katın yüksekliği
@@ -67,12 +78,13 @@ export class Character {
     });
     if (look === 'uniform') this.addCap(cap);
     // Kasabada kadınlar da olsun: müşteri ve çalışanların bir kısmına uzun saç / at kuyruğu / topuz
+    // Eklenen saç, modelin kendi saçıyla aynı renkte (dokudaki renk çeşidi de hesaba katılır)
     if ((typeof look === 'number' || look === 'uniform') && (modelName === 'Knight' || modelName === 'Mage') && Math.random() < 0.4) {
       const styles = ['long', 'ponytail', 'bun', 'braids'];
-      this.addHair(styles[Math.floor(Math.random() * styles.length)], TOWN_HAIR[Math.floor(Math.random() * TOWN_HAIR.length)]);
+      this.addHair(styles[Math.floor(Math.random() * styles.length)], townHairCss(modelName, look));
     }
     if (look && typeof look === 'object') {
-      this.addHair(look.hairStyle, look.hairCss);
+      this.addHair(look.hairStyle, look.hairCss, modelName);
       this.addAccessory(look.acc, look.accColor);
     }
 
@@ -106,7 +118,7 @@ export class Character {
     this.model.traverse((o) => { if (o.isBone) this.bones[o.name] = o; });
     this.cap = null;
     if (look && typeof look === 'object') {
-      this.addHair(look.hairStyle, look.hairCss);
+      this.addHair(look.hairStyle, look.hairCss, modelName);
       this.addAccessory(look.acc, look.accColor);
     }
   }
@@ -115,7 +127,7 @@ export class Character {
    * Saç modeli (baş kemiğine bağlı, low-poly): uzun, at kuyruğu, topuz, örgü.
    * 'short' = modelin kendi saçı. Renk, seçilen saç rengiyle aynı.
    */
-  addHair(style, css = '#7a4a26') {
+  addHair(style, css = '#7a4a26', modelName = null) {
     const head = this.bones.head;
     if (!head || !style || style === 'short') return;
     const mat = new THREE.MeshStandardMaterial({ color: new THREE.Color(css), roughness: 0.75, flatShading: true });
@@ -134,9 +146,10 @@ export class Character {
       g.add(m);
       return m;
     };
-    // Başın üstünü ve arkasını saran örtü: modelin kendi saçını seçilen renkle kaplar
-    ball(0.5, 0, 0.62, -0.12, 1.04, 0.95, 0.95);
-    ball(0.54, 0, 0.87, -0.02, 1.02, 0.56, 1.0);
+    // Başın üstüne ikinci bir kubbe eklenmez: modelin kendi saçı dokuda seçilen renge boyanır
+    // (assets.js → variantMaterial), uzun saç / at kuyruğu / topuz / örgü onun arkasına ve yanlarına eklenir.
+    // Kaptan modeli kel: yalnız ona başı saran ince bir saç tabanı eklenir.
+    if (modelName === 'Barbarian') ball(0.5, 0, 0.73, -0.15, 1.01, 0.58, 0.97);
     if (style === 'long') {
       const back = new THREE.Mesh(new THREE.BoxGeometry(0.92, 1.0, 0.28), mat);
       back.position.set(0, 0.12, -0.36);

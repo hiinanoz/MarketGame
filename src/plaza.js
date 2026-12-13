@@ -238,6 +238,12 @@ export class Plaza {
     if (this.tick > 0.5) {
       this.tick = 0;
       this.renderTop();
+      // Elmasla günü bitirme fiyatı saate bağlı: değişince çubuğu yenile
+      const fin = this.game.finishDaysLeft > 0 ? 0 : this.game.finishGemCost;
+      if (fin !== this.lastFinCost) {
+        this.lastFinCost = fin;
+        this.renderBottom();
+      }
       if (this.panel === 'agenda' || this.panel === 'secretary') this.renderSheet(true);
     }
   }
@@ -299,7 +305,7 @@ export class Plaza {
       ['safe', '🏦', t('Banka')],
       ['quests', '🎯', t('Görevler')],
       ['speed', '⏩', `${sp}×`],
-      ['finish', '⏭️', fin > 0 ? t('Günü bitir') : g.level >= PREMIUM.finishGemsLevel ? `💎${PREMIUM.finishGems}` : t('Günü bitir'), 0, fin <= 0 && g.level < PREMIUM.finishGemsLevel],
+      ['finish', '⏭️', fin > 0 ? t('Günü bitir') : `💎${g.finishGemCost}`],
       ['menu', '☰', t('Menü')],
     ].filter(Boolean);
     this.bottom.innerHTML = `<div class="plz-status">🗂️ ${msg}</div>

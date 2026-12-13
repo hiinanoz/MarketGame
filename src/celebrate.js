@@ -22,8 +22,12 @@ export class Celebration {
     this.active = true;
     this.t = 0;
     this.len = seconds;
-    // Disko ışıkları: oyuncunun çevresinde dönen renkli noktasal ışıklar
-    const p = g.player.position;
+    this.clearScreen();
+    document.body.classList.add('in-party');
+    // Kutlama marketin ortasında: kamera oraya döner (oyuncu başka yerdeyse de görünsün)
+    this.focus = this.marketCenter();
+    // Disko ışıkları: kutlama alanının çevresinde dönen renkli noktasal ışıklar
+    const p = this.focus;
     for (let i = 0; i < 4; i++) {
       const l = new THREE.PointLight(COLORS[i], 60, 26, 1.6);
       l.position.set(p.x, 6, p.z);
@@ -68,6 +72,44 @@ export class Celebration {
     g.platform?.haptic?.('HEAVY');
   }
 
+  /**
+   * Kutlama net görünsün: açık menü ve paneller kapanır, plaza/mekân ekranından markete dönülür,
+   * yakınlaştırma normale gelir. Plaza kutlama bitince yeniden açılır, zum eski haline döner.
+   */
+  clearScreen() {
+    const g = this.game;
+    if (g.menuOpen) {
+      g.hud.menu?.classList.add('hidden');
+      g.menuOpen = false;
+    }
+    if (g.menus && !g.menus.sheet.classList.contains('hidden')) g.menus.closeSheet();
+    g.office?.panel?.hide?.();
+    g.depot?.panel?.hide?.();
+    if (g.holding?.isOpen) g.holding.close();
+    if (g.club?.isOpen) g.club.close();
+    if (g.politics?.isOpen) g.politics.close();
+    if (g.ceoDesk?.open) g.ceoDesk.hide();
+    if (g.venues?.open) g.venues.leave();
+    this.plazaWas = !!g.plaza?.open;
+    if (this.plazaWas) g.plaza.hide();
+    this.zoomWas = g.zoomTarget ?? 1;
+    g.setZoom?.(1.15); // kalabalığın tamamı görünsün
+  }
+
+  /** Kutlama alanı: marketteki müşterilerin ortası (yoksa ana salonun ortası). */
+  marketCenter() {
+    const g = this.game;
+    const inside = g.customers.filter((c) => c.root?.visible !== false && c.position.z < 6 && c.position.z > -16 && Math.abs(c.position.x) < 46);
+    const v = new THREE.Vector3(0, 0, -5);
+    if (inside.length >= 3) {
+      v.set(0, 0, 0);
+      for (const c of inside) v.add(c.position);
+      v.multiplyScalar(1 / inside.length);
+      v.y = 0;
+    }
+    return v;
+  }
+
   dancers() {
     const g = this.game;
     return [g.player, ...g.workers, ...g.customers].filter((c) => c?.root?.visible !== false);
@@ -77,7 +119,7 @@ export class Celebration {
     if (!this.active) return false;
     const g = this.game;
     this.t += dt;
-    const p = g.player.position;
+    const p = this.focus ?? g.player.position;
     // Gün ışığı kısılır, renkli ışıklar daire çizer ve renk değiştirir
     const dim = Math.min(1, this.t / 0.6, (this.len - this.t) / 0.6);
     g.sun.intensity = THREE.MathUtils.lerp(this.sunI, this.sunI * 0.15, dim);
@@ -130,6 +172,13 @@ export class Celebration {
     }
     g.day.applyLighting();
     g.music?.react(g); // kutlama bitti: günün müziğine dön
+    g.setZoom?.(this.zoomWas ?? 1);
+    document.body.classList.remove('in-party');
+    this.focus = null;
+    if (this.plazaWas) {
+      this.plazaWas = false;
+      g.plaza.show(); // plazadan gelindiyse oraya dön
+    }
   }
 }
 

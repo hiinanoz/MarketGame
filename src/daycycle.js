@@ -35,6 +35,11 @@ export class DayCycle {
     return DAY.openHour + (DAY.closeHour - DAY.openHour) * Math.min(1, this.t / DAY.length);
   }
 
+  /** Kapanışa (22:00) kalan oyun saati; kapanışta ve gece 0. */
+  get closeHourLeft() {
+    return this.phase === 'open' ? Math.max(0, DAY.closeHour - this.hour) : 0;
+  }
+
   get clockText() {
     const h = this.hour % 24;
     const hh = Math.floor(h);

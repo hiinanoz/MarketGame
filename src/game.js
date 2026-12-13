@@ -17,7 +17,7 @@ import { Hud, formatMoney } from './hud.js';
 import { Input } from './input.js';
 import { World } from './world.js';
 import { Character } from './character.js';
-import { Shelf, Checkout, UnlockPad } from './stations.js';
+import { Shelf, Checkout, UnlockPad, ReturnSpot } from './stations.js';
 import { Customer, Cashier, Stocker, Cleaner, Manager, Guard, Advertiser, Valet } from './actors.js';
 import { MANAGER, zoneOf, SALE_DAY, CAMPAIGN_PROMO, PREMIUM, GFX, GM } from './config.js';
 import { Rating, DirtSystem } from './upkeep.js';
@@ -134,6 +134,9 @@ export class Game {
     this.room4Open = false;
     this.later = []; // oyun zamanıyla gecikmeli çağrılar
     this.depot = new Depot(this);
+    // Depo köşelerindeki boş kasa yığınları: elindeki kasaları paletine geri bırak (world.js'teki dekorla aynı yer)
+    // Alan, kasanın depo içinden ulaşılan güney tarafında (kuzeyi duvar, yanı palet alanı)
+    this.returnSpots = [new ReturnSpot(this, -10.95, -19.3), new ReturnSpot(this, 10.95, -19.1)];
     this.office = new Office(this);
     this.online = new Online(this);
     this.bank = new Bank(this);
@@ -501,17 +504,24 @@ export class Game {
     return Math.max(0, PREMIUM.finishDays - used);
   }
 
+  /** Ücretsiz hak bitince günü tamamlamanın elmas bedeli: kapanışa kalan her başlamış saat (en az 1). */
+  get finishGemCost() {
+    const left = Math.max(0, this.day.closeHourLeft ?? 0);
+    return Math.max(1, Math.ceil(left - 1e-6)) * PREMIUM.finishGemsPerHour;
+  }
+
   finishDay({ free = false } = {}) {
     if (this.simulating || this.day.phase === 'night') return;
     let gemPaid = false;
-    if (!free && this.finishDaysLeft <= 0 && this.level >= PREMIUM.finishGemsLevel) {
-      if (!this.goals.spendGems(PREMIUM.finishGems)) {
-        this.hud.toast(t('💎 Günü tamamlamak için {n} elmas gerekli', { n: PREMIUM.finishGems }));
+    if (!free && this.finishDaysLeft <= 0) {
+      const cost = this.finishGemCost;
+      if (!this.goals.spendGems(cost)) {
+        this.hud.toast(t('💎 Günü tamamlamak için {n} elmas gerekli', { n: cost }));
         this.audio.play('error');
         return;
       }
       gemPaid = true;
-      this.hud.toast(`💎 −${PREMIUM.finishGems} · ${t('Gün tamamlanıyor')}`);
+      this.hud.toast(`💎 −${cost} · ${t('Gün tamamlanıyor')}`);
     }
     if (!free && !gemPaid && this.finishDaysLeft <= 0) {
       this.hud.toast(t('👑 Günü tamamla standart sürümde günde {n} kez — Premium\'da sınırsız. Yarın tekrar kullanabilirsin.', { n: PREMIUM.finishDays }));
@@ -1080,7 +1090,17 @@ export class Game {
 
     // Depo paletinden al
     this.timers.supply -= dt;
-    if (this.timers.supply <= 0) {
+    // Köşedeki iade yerindeyken kasalar paletine döner; oradayken paletten alma
+    const onPallet = [...this.depot.pallets.values()].some((pal) => pal.inRange(p.position));
+    const atReturn = !onPallet && this.returnSpots.find((r) => r.inRange(p.position));
+    if (!atReturn) this.warnedReturn = false;
+    if (atReturn && this.timers.supply <= 0) {
+      if (atReturn.returnOne(p)) this.timers.supply = 0.1;
+      else if (p.carrying && !this.warnedReturn) {
+        this.warnedReturn = true;
+        this.hud.toast(`↩️ ${t('Bu kasalar için depoda yer yok')}`);
+      }
+    } else if (this.timers.supply <= 0) {
       if (this.droppedAt && !this.droppedAt.inRange(p.position)) this.droppedAt = null;
       for (const pal of this.depot.pallets.values()) {
         if (!pal.inRange(p.position)) continue;
@@ -1280,7 +1300,9 @@ export class Game {
       this.viewOffsetOn = false;
       this.camera.clearViewOffset();
     }
-    this.cameraTarget.lerp(p, Math.min(1, dt * 6));
+    // Kutlamada kamera kutlama alanına (market ortası) döner
+    const look = this.party.active && this.party.focus ? this.party.focus : p;
+    this.cameraTarget.lerp(look, Math.min(1, dt * (look === p ? 6 : 3)));
     // Zum: yumuşak geçiş; uzaklaşınca sis ve gölge alanı da büyür
     const zt = this.zoomTarget ?? 1;
     this.zoomNow = (this.zoomNow ?? 1) + (zt - (this.zoomNow ?? 1)) * Math.min(1, dt * 6);
@@ -1302,8 +1324,8 @@ export class Game {
     const off = new THREE.Vector3(0, Math.sin(this.camPitch), Math.cos(this.camPitch)).multiplyScalar(this.camDistance * zm);
     this.camera.position.copy(this.cameraTarget).add(off);
     this.camera.lookAt(this.cameraTarget.x, 0, this.cameraTarget.z - 1);
-    this.sun.position.set(p.x + 9, 24 * Math.max(1, zm), p.z + 12);
-    this.sun.target.position.set(p.x, 0, p.z);
+    this.sun.position.set(look.x + 9, 24 * Math.max(1, zm), look.z + 12);
+    this.sun.target.position.set(look.x, 0, look.z);
   }
 
   render() {

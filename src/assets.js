@@ -150,11 +150,15 @@ function variantMaterial(name, base, look) {
     if (skin) continue;
     if (typeof look === 'object') {
       // Oyuncu karakteri: saç (kahverengi tonlar), kıyafet (açık tonlar), pantolon (koyu tonlar)
-      if (hsl.s < 0.12 && (hsl.l > 0.85 || hsl.l < 0.15)) continue;
-      const hairy = hueDeg > 5 && hueDeg < 50 && hsl.s > 0.2;
+      // Büyücünün kendi saçı koyu gri-siyah: o da seçilen saç rengine boyansın (üstüne ikinci saç eklenmesin)
+      const darkHair = name === 'Mage' && hsl.s < 0.2 && hsl.l > 0.09 && hsl.l < 0.2 && (hueDeg > 270 || hueDeg < 30); // gözler mavimsi: dokunulmaz
+      if (!darkHair && hsl.s < 0.12 && (hsl.l > 0.85 || hsl.l < 0.15)) continue;
+      const hairy = darkHair || (hueDeg > 5 && hueDeg < 50 && hsl.s > 0.2);
       if (hairy) {
         const h = HAIR_COLORS[look.hair] ?? HAIR_COLORS[0];
-        col.setHSL(h[0], h[1], THREE.MathUtils.clamp(hsl.l * h[2], 0.06, 0.92));
+        // Koyu saçta parlaklık, dokunun kahverengi saçıyla aynı aralığa çekilir (gölge farkları korunur)
+        const l = darkHair ? 0.3 + (hsl.l - 0.15) * 1.5 : hsl.l;
+        col.setHSL(h[0], h[1], THREE.MathUtils.clamp(l * h[2], 0.06, 0.92));
       } else if (hsl.s < 0.12) continue;
       else if (hsl.l < 0.32) {
         const p = PANTS_COLORS[look.pants] ?? PANTS_COLORS[0];

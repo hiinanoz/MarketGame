@@ -315,7 +315,7 @@ export const PREMIUM = {
   builds: 2,            // standart: aynı anda en fazla 2 inşaat; Premium sınırsız
   buildSpeed: 0.75,     // Premium: inşaat süresi %25 kısa
   finishDays: 1,
-  finishGems: 10, finishGemsLevel: 40, // Sv.40+: ücretsiz hak bitince günü elmasla tamamla        // standart: gerçek günde 1 kez "Günü tamamla"; Premium sınırsız
+  finishGemsPerHour: 1, // ücretsiz hak bitince günü elmasla tamamla: kapanışa kalan her başlamış saat için (en az 1)        // standart: gerçek günde 1 kez "Günü tamamla"; Premium sınırsız
   decorSlots: 6,        // standart: mağaza önünde 6 süs yeri (Premium 10)
   gemFactor: 1.5,       // Premium: görev ve giriş ödülünde elmas 1.5 kat
   // Geliştiriciye teşekkür (App Store'da tekrar alınabilen bahşiş ürünleri)
