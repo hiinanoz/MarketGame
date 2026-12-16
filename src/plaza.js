@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { PatronPanel } from './patron.js';
 import { t } from './i18n.js';
 import { SECRETARY, PREMIUM } from './config.js';
 import { formatMoney } from './hud.js';
@@ -181,6 +182,19 @@ export class Plaza {
   show() {
     const g = this.game;
     if (g.drive?.active) g.drive.end();
+    // Plan 2.0: varsayılan ana ekran Patron paneli (3D çizilmez); "🏢 Ofis" ile 3D plaza
+    if (g.options.hub !== 'office') {
+      this.patron ??= new PatronPanel(g);
+      this.open = true;
+      this.patronMode = true;
+      this.introDone = true;
+      g.ceoDesk.unseen = 0;
+      g.ceoDesk.syncButton();
+      document.body.classList.add('in-plaza');
+      this.patron.show();
+      return;
+    }
+    this.patronMode = false;
     this.build();
     this.syncBoss();
     this.open = true;
@@ -196,6 +210,8 @@ export class Plaza {
 
   hide() {
     this.open = false;
+    this.patron?.hide();
+    this.patronMode = false;
     this.closeSheet();
     this.el.classList.add('hidden');
     document.body.classList.remove('in-plaza');
@@ -230,6 +246,7 @@ export class Plaza {
   // ---- Zaman ----
 
   update(dt) {
+    if (this.open && this.patronMode) return this.patron.update(dt);
     if (!this.open || !this.built) return;
     this.boss?.mixer.update(dt);
     if (this.sec) this.secChar.mixer.update(dt);
@@ -298,6 +315,7 @@ export class Plaza {
     const sp = g.options.speed ?? 1;
     const fin = g.finishDaysLeft;
     const items = [
+      ['patron', '📱', t('Panel')],
       ['agenda', '🗂️', t('Ajanda'), n],
       ['tablet', '💼', t('Tablet')],
       g.politics?.unlocked ? ['politics', '🗳️', t('Siyaset')] : null,
@@ -455,6 +473,12 @@ export class Plaza {
     g.audio.play('click');
     if (id === 'agenda' || id === 'safe') return this.openSheet(id);
     this.closeSheet();
+    if (id === 'patron') {
+      g.options.hub = 'patron';
+      g.saveOptions();
+      this.hide();
+      return this.show();
+    }
     if (id === 'tablet') return g.holding.open('biz');
     if (id === 'politics') return g.politics.open();
     if (id === 'club') return g.club.open();
@@ -482,13 +506,14 @@ export class Plaza {
   }
 
   serialize() {
-    return { sec: this.sec, introDone: this.introDone };
+    return { sec: this.sec, introDone: this.introDone, patronIntro: !!this.patronIntro };
   }
 
   restore(d) {
     if (!d) return;
     this.sec = d.sec ?? null;
     this.introDone = !!d.introDone;
+    this.patronIntro = !!d.patronIntro;
   }
 }
 

@@ -1346,6 +1346,7 @@ export class Game {
 
   render() {
     if (this.venues?.open) return this.venues.draw(this.renderer);
+    if (this.plaza?.open && this.plaza.patronMode) return; // Patron paneli: 3D çizilmez
     if (this.plaza?.open && this.plaza.built) return this.plaza.render(this.renderer);
     this.renderer.render(this.scene, this.camera);
   }

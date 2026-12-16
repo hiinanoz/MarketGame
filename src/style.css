@@ -957,3 +957,54 @@ body.rooms-on.in-ceo #rooms-bar, body.rooms-on.in-plaza #rooms-bar { display: no
 .rc-box i { position: absolute; right: 6px; top: 4px; color: #ff5d5d; font: 700 10px ui-monospace, Menlo, monospace; font-style: normal; animation: rc-blink 1.2s steps(2) infinite; }
 @keyframes rc-blink { 50% { opacity: 0; } }
 .rc-note { color: #b9d6bd; font: 12px system-ui, sans-serif; margin-top: 8px; }
+
+/* Plan 2.0 · Patron paneli */
+#patron { position: fixed; inset: 0; z-index: 41; display: flex; flex-direction: column; gap: 8px; background: linear-gradient(180deg, #1d2430, #2a3342 40%, #eef1f5 40.1%); padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px calc(env(safe-area-inset-bottom, 0px) + 8px); color: #1d2430; }
+#patron.hidden { display: none; }
+#patron > * { width: 100%; max-width: 620px; margin: 0 auto; }
+.pt-meters { display: flex; gap: 6px; overflow-x: auto; }
+.pt-meters div { flex: 1 0 auto; background: rgba(255,255,255,0.1); color: #fff; border-radius: 10px; padding: 6px 9px; text-align: center; }
+.pt-meters b { display: block; font-size: 14px; white-space: nowrap; }
+.pt-meters small { font-size: 10.5px; opacity: 0.7; white-space: nowrap; }
+.pt-clock { display: flex; gap: 6px; align-items: center; color: #dfe6ef; font-size: 13px; margin-top: 6px; }
+.pt-clock span { flex: 1; }
+.pt-clock button { border: 0; border-radius: 9px; background: rgba(255,255,255,0.14); color: #fff; font-size: 12.5px; padding: 6px 9px; }
+.pt-live { position: relative; display: block; padding: 0; border: 2px solid #3d4d41; border-radius: 10px; overflow: hidden; background: #1f2a24; }
+.pt-live canvas { display: block; width: 100%; height: auto; }
+.pt-live small { position: absolute; left: 8px; bottom: 5px; color: #d7f5dc; font: 700 11px ui-monospace, Menlo, monospace; text-shadow: 0 1px 2px #000; }
+.pt-tabs { display: flex; gap: 5px; overflow-x: auto; }
+.pt-tabs button { flex: 0 0 auto; position: relative; border: 0; border-radius: 10px; background: #fff; padding: 8px 10px; font-size: 13px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.pt-tabs button.on { background: #1d2430; color: #fff; }
+.pt-tabs .badge { position: static; display: inline-block; margin-left: 4px; }
+.pt-body { flex: 1; overflow-y: auto; background: #fff; border-radius: 14px; padding: 10px 12px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+.pt-card { background: #f5f7fa; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; }
+.pt-card.intro { background: #fff4d6; }
+.pt-card p { margin: 6px 0; font-size: 13.5px; }
+.pt-card button, .pt-row button { margin-top: 4px; }
+.pt-row { display: flex; gap: 6px; margin-top: 8px; }
+.pt-row button { flex: 1; }
+.pt-poll { display: flex; height: 22px; border-radius: 6px; overflow: hidden; background: #dde3ea; font: 700 11px system-ui, sans-serif; color: #fff; margin: 6px 0; }
+.pt-poll i { display: flex; align-items: center; padding: 0 6px; font-style: normal; white-space: nowrap; overflow: hidden; }
+.pt-poll .me { background: #2f7be5; }
+.pt-poll .rv { background: #d84a4a; }
+.pt-bottom { display: flex; gap: 6px; }
+.pt-bottom button { flex: 1; display: flex; flex-direction: column; align-items: center; border: 0; border-radius: 12px; background: #fff; padding: 7px 2px; font-size: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+.pt-bottom b { font-size: 11px; }
+/* Kulüp: lig merdiveni ve kasa */
+.club-ladder { display: flex; gap: 4px; margin-bottom: 8px; }
+.club-ladder span { flex: 1; text-align: center; font-size: 12px; padding: 5px 2px; border-radius: 8px; background: rgba(0,0,0,0.05); opacity: 0.6; }
+.club-ladder span.on { background: #2f7be5; color: #fff; opacity: 1; font-weight: 700; }
+.club-cash { background: #f2f7ef; border-radius: 12px; padding: 9px 11px; margin: 8px 0; }
+.club-cash > div { display: flex; justify-content: space-between; align-items: baseline; }
+.club-cash b { font-size: 20px; }
+.club-cash b.neg { color: #d84a4a; }
+.club-cash > small { display: block; font-size: 11.5px; opacity: 0.7; }
+.club-inc { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.club-inc span { font-size: 11px; background: #fff; border-radius: 6px; padding: 2px 6px; }
+.club-acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.club-acts button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; font-size: 18px; }
+.club-acts b { font-size: 11.5px; line-height: 1.2; }
+.club-acts small { font-size: 10.5px; opacity: 0.7; }
+.ceo-table tr.upz td:first-child { box-shadow: inset 3px 0 0 #3aa35b; }
+.ceo-table tr.euz td:first-child { box-shadow: inset 3px 0 0 #2f7be5; }
+.ceo-table tr.downz td:first-child { box-shadow: inset 3px 0 0 #d84a4a; }

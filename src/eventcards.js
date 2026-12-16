@@ -347,6 +347,134 @@ export const CARDS = [
       { label: t('Fikri arşive kaldır'), do: () => '' },
     ],
   },
+  // ---- Plan 2.0 · kulüpte usulsüzlük (yönetimde CLUB.crimeTerms sezon sonra) ----
+  {
+    id: 'club_commission', emoji: '💼', need: 'club', minLevel: 40, when: (g) => g.club.rank > 0 && g.club.terms >= 3, def: 1,
+    title: t('Menajerden transfer komisyonu'),
+    text: t('Forvetin menajeri fısıldıyor: "Bonservisi $20K şişirelim, farkı ikimiz paylaşalım."'),
+    choices: [
+      { label: t('Kabul et'), do: (g, E) => { E.cash(10000); E.clubCash(-20000); E.risk(12); if (E.chance(0.5)) E.later('club_audit', 4); } },
+      { label: t('Reddet, menajeri değiştir'), do: (g, E) => { E.influence(1); } },
+      { label: t('Federasyona bildir'), do: (g, E) => { E.influence(3); E.fans(3); E.rel('rival', -4); return t('Menajerin lisansı askıya alındı'); } },
+    ],
+  },
+  {
+    id: 'club_tickets', emoji: '🎟️', need: 'club', minLevel: 40, when: (g) => g.club.rank > 0 && g.club.terms >= 3, def: 0,
+    title: t('Bilet gelirinde açık'),
+    text: t('Kasadaki rakamlar tutmuyor: mali işlerden sorumlu yönetici her maç biletlerin bir kısmını kayıt dışı satıyor.'),
+    choices: [
+      { label: t('Yönetim kuruluna ifşa et'), do: (g, E) => { E.clubCash(18000); E.influence(4); E.fans(4); return t('Yönetici istifa etti, para kasaya döndü. Yeni bir düşmanın var.'); } },
+      { label: t('Sus, karşılığında destek iste'), do: (g, E) => { E.risk(6); g.club.fans = Math.min(100, g.club.fans + 5); return t('Seçimde arkanda olacak. Ama artık sen de suç ortağısın.'); } },
+      { label: t('Payını iste'), do: (g, E) => { E.cash(6000); E.risk(15); E.later('club_audit', 6); } },
+    ],
+  },
+  {
+    id: 'club_lastweek', emoji: '🤝', need: 'club', minLevel: 40, when: (g) => g.club.rank > 0 && g.club.terms >= 3 && g.club.played >= 5, def: 1,
+    title: t('Son hafta "anlaşma" teklifi'),
+    text: t('Rakip kulübün başkanı arıyor: "Son maçı bize bırakın, siz de düşmeyin, biz de çıkalım. Kimse bilmez."'),
+    choices: [
+      { label: t('Kabul et'), do: (g, E) => { E.risk(30); E.influence(2); E.later('club_audit', 3); return t('Maç "berabere" bitti. Bahis şirketi olağandışı hareket bildirdi…'); } },
+      { label: t('Reddet ve kaydet'), do: (g, E) => { E.influence(6); E.fans(5); E.risk(-2); return t('Ses kaydı federasyonda. Ulusal haber oldun.'); } },
+    ],
+  },
+  {
+    id: 'club_audit', emoji: '🔎', need: 'club', followup: true, def: 0,
+    title: t('Federasyon kulübün hesaplarını inceliyor'),
+    text: t('Müfettişler stadyumun en küçük odasında; masada yıllar öncesinin bilet koçanları.'),
+    choices: [
+      { label: t('Tam işbirliği'), do: (g, E) => { if (E.chance(0.5)) { g.club.penalty += 3; E.fans(-6); return t('Kulübe 3 puan silme cezası'); } return t('İnceleme kapandı'); } },
+      { label: t('Kayıtları "kaybet"'), do: (g, E) => { E.risk(12); return E.chance(0.6) ? t('Şimdilik kurtuldun') : (g.club.penalty += 6, E.influence(-4), t('Ortaya çıktı: 6 puan silme, adın gazetelerde')); } },
+    ],
+  },
+
+  // ---- Plan 2.0 · siyaset: kaos ve usulsüzlük (temiz · kirli · ifşa) ----
+  {
+    id: 'pol_flood', emoji: '🌊', need: 'politics', minLevel: 40, when: (g) => g.politics.started, def: 1,
+    title: t('Sel felaketi'),
+    text: t('Gece yağan yağmurla dere taştı. Aşağı mahallede 40 ev su altında. Muhalefet "altyapı yapılmadı" diyor.'),
+    choices: [
+      { label: t('Sahaya in, çamura gir'), do: (g, E) => { E.influence(4); E.happy(3); } },
+      { label: t('Yardım kampanyası başlat'), do: (g, E) => { E.cash(-8000); E.influence(3); E.happy(5); } },
+      { label: t('Suçu eski başkana at'), do: (g, E) => { E.influence(1); E.happy(-3); E.risk(4); } },
+    ],
+  },
+  {
+    id: 'pol_strike', emoji: '🗑️', need: 'politics', minLevel: 40, when: (g) => g.isMayor, def: 2,
+    title: t('Çöp grevi'),
+    text: t('Temizlik işçileri 3 aydır zam bekliyor. Sokaklarda çöp birikti, koku başladı.'),
+    choices: [
+      { label: t('Zammı ver'), do: (g, E) => { E.cash(-6000); E.happy(4); E.rel('union', 6); } },
+      { label: t('Taşerona ver, grevi kır'), do: (g, E) => { E.happy(-5); E.influence(2); E.risk(6); E.rel('union', -12); } },
+      { label: t('Pazarlık masası kur'), hours: 2, do: (g, E) => { E.happy(1); E.influence(1); } },
+    ],
+  },
+  {
+    id: 'pol_coal', emoji: '🗳️', need: 'politics', minLevel: 40, when: (g) => g.politics.campaignTime, def: 2,
+    title: t('Oy karşılığı kömür'),
+    text: t('Parti il başkanı, seçimden önce mahallelere "yardım" adıyla kömür ve erzak dağıtmayı öneriyor.'),
+    choices: [
+      { label: t('Dağıt, logoyla'), do: (g, E) => { E.cash(-5000); E.influence(5); E.risk(14); if (E.chance(0.6)) E.later('pol_vote_probe', 5); } },
+      { label: t('Dağıt, logosuz ve kayıtlı'), do: (g, E) => { E.cash(-7000); E.happy(4); E.influence(1); } },
+      { label: t('Reddet'), do: (g, E) => { E.influence(-1); } },
+    ],
+  },
+  {
+    id: 'pol_ghost', emoji: '👻', need: 'politics', minLevel: 45, when: (g) => g.politics.campaignTime, def: 1,
+    title: t('Seçmen listesinde hayalet seçmenler'),
+    text: t('Bir sandık görevlisi, listede 300 "fazla" seçmen olduğunu ve bunların "ayarlanabileceğini" söylüyor.'),
+    choices: [
+      { label: t('Ayarla'), do: (g, E) => { E.influence(6); E.risk(22); E.later('pol_vote_probe', 4); } },
+      { label: t('Kanıtla seçim kuruluna bildir'), do: (g, E) => { E.influence(3); E.happy(3); return t('Listeler temizlendi; sandık görevlisi görevden alındı.'); } },
+      { label: t('Görmezden gel'), do: () => '' },
+    ],
+  },
+  {
+    id: 'pol_tender', emoji: '🏗️', need: 'politics', minLevel: 45, when: (g) => g.isMayor, def: 1,
+    title: t('Kapalı otopark ihalesi'),
+    text: t('Eniştenin inşaat firması ihaleyi istiyor. "Fiyat aynı, aileden olsun" diyor.'),
+    choices: [
+      { label: t('Pazarlık usulüyle eniştene ver'), do: (g, E) => { E.cash(4000); E.risk(12); if (E.chance(0.5)) E.later('pol_tender_press', 3); } },
+      { label: t('Açık ihale, canlı yayın'), do: (g, E) => { E.happy(4); E.influence(1); } },
+    ],
+  },
+  {
+    id: 'pol_tender_press', emoji: '📰', need: 'politics', followup: true, def: 0,
+    title: t('Gazeteci ihale dosyasını istiyor'),
+    text: t('"Kapalı otopark ihalesi neden pazarlıkla verildi?" Soru yerinde, zamanı kötü.'),
+    choices: [
+      { label: t('Dosyayı aç, hatayı kabul et'), do: (g, E) => { E.influence(-2); E.risk(-6); E.happy(1); } },
+      { label: t('Reklamla sustur'), do: (g, E) => { E.cash(-6000); E.risk(4); E.rel('editor', -4); } },
+    ],
+  },
+  {
+    id: 'pol_rival_file', emoji: '📁', need: 'politics', minLevel: 45, when: (g) => g.politics.started, def: 2,
+    title: t('Rakibin kayıp bütçesi'),
+    text: t('Eski bir memur, rakip adayın başkan yardımcılığı döneminden büyük bir açığı gösteren belgeler getirdi.'),
+    choices: [
+      { label: t('Savcılığa ve basına ver'), do: (g, E) => { E.influence(6); E.happy(2); if (E.chance(0.4)) E.later('pol_retaliation', 4); } },
+      { label: t('Şantaj: adaylıktan çekilsin'), do: (g, E) => { E.influence(10); E.risk(20); } },
+      { label: t('Belgeleri sakla, borçlu kalsın'), do: (g, E) => { E.influence(3); E.risk(8); } },
+    ],
+  },
+  {
+    id: 'pol_retaliation', emoji: '🗞️', need: 'politics', followup: true, def: 0,
+    title: t('Misilleme: rakibin gazetesi seni araştırıyor'),
+    text: t('Manşet hazır: "Marketçi başkan adayının vergi kayıtları". Sırada senin dosyan var.'),
+    choices: [
+      { label: t('Kayıtlarını kendin yayınla'), do: (g, E) => (g.legal.risk > 40 ? (E.influence(-5), E.risk(6), t('Kayıtlarda soru işaretleri çıktı')) : (E.influence(4), t('Temiz çıktın; okurlar sana döndü'))) },
+      { label: t('Avukatla durdur'), do: (g, E) => { E.cash(-5000); E.influence(-1); } },
+    ],
+  },
+  {
+    id: 'pol_vote_probe', emoji: '⚖️', need: 'politics', followup: true, def: 0,
+    title: t('Seçim kurulu itirazı inceliyor'),
+    text: t('Muhalefet sandık tutanaklarını ve dağıtım fotoğraflarını seçim kuruluna verdi.'),
+    choices: [
+      { label: t('Savunma yap'), do: (g, E) => { if (E.chance(0.5)) { E.influence(-6); E.risk(8); return t('İtiraz kısmen kabul edildi; adın lekelendi'); } return t('İtiraz reddedildi'); } },
+      { label: t('Sorumluyu feda et'), do: (g, E) => { E.influence(-2); E.risk(-4); E.rel('mayor', -6); } },
+    ],
+  },
+
   // ---- Siyaset 2.0 (need: 'politics') ----
   {
     id: 'smear', emoji: '🗯️', need: 'politics', weight: 3, when: (g) => g.politics.campaignTime, vars: (g) => ({ name: g.politics.poll().mainName }), def: 3,
@@ -474,7 +602,7 @@ export const CARDS = [
     text: t('Tribünde dev pankart: "Başkan, marketine dön!" Pankartın sponsoru da senin marketin.'),
     choices: [
       { label: t('İstifa et'), do: (g, E) => { g.club.role = 'board'; E.influence(-2); } },
-      { label: t('Büyük transfer sözü ver'), do: (g, E) => { E.cash(-25000); g.club.strength = Math.min(90, g.club.strength + 6); E.fans(6); } },
+      { label: t('Büyük transfer sözü ver'), do: (g, E) => { E.clubCash(-25000); g.club.strength = Math.min(90, g.club.strength + 6); E.fans(6); } },
       { label: t('Görmezden gel'), do: (g, E) => { E.fans(-10); if (E.chance(0.4)) { g.club.role = 'board'; return t('Genel kurul seni düşürdü'); } return ''; } },
     ],
   },
@@ -512,8 +640,8 @@ export const CARDS = [
     title: t('Altyapıdan bir yetenek parlıyor'),
     text: t('16 yaşında, topla dans ediyor. Annesi her antrenmana börek getiriyor.'),
     choices: [
-      { label: t('Altyapıya yatırım yap'), do: (g, E) => { E.cash(-6000); g.club.strength = Math.min(90, g.club.strength + 2); E.fans(2); } },
-      { label: t('Büyük kulübe sat'), do: (g, E) => { E.cash(9000); E.fans(-3); } },
+      { label: t('Altyapıya yatırım yap'), do: (g, E) => { E.clubCash(-6000); g.club.strength = Math.min(90, g.club.strength + 2); E.fans(2); } },
+      { label: t('Büyük kulübe sat'), do: (g, E) => { E.clubCash(9000); E.fans(-3); } },
     ],
   },
   // ---- 1.2 Şehir modu: Sv.40–50 ajanda maddeleri (PLAN-1.2 C4 #1–#10) ----
@@ -996,8 +1124,8 @@ export const CARDS = [
     title: t('Transfer döneminde yıldız pazarlığı'),
     text: t('Menajer telefonu kapatmadan konuşuyor: "Üç kulüp daha istiyor, karar bugün."'),
     choices: [
-      { label: t('Transfer et ($25K)'), cost: 25000, hours: 1, do: (g, E) => { E.cash(-25000); g.club.strength = Math.min(90, g.club.strength + 5); E.fans(6); } },
-      { label: t('Kiralık al ($8K)'), cost: 8000, hours: 1, do: (g, E) => { E.cash(-8000); g.club.strength = Math.min(90, g.club.strength + 2); E.fans(2); } },
+      { label: t('Transfer et (kulüp kasası $25K)'), hours: 1, do: (g, E) => { if (g.club.cash < 25000) return t('Kulüp kasası yetmedi, menajer başka kapıya gitti'); E.clubCash(-25000); g.club.strength = Math.min(90, g.club.strength + 5); E.fans(6); } },
+      { label: t('Kiralık al (kulüp kasası $8K)'), hours: 1, do: (g, E) => { if (g.club.cash < 8000) return t('Kulüp kasası yetmedi'); E.clubCash(-8000); g.club.strength = Math.min(90, g.club.strength + 2); E.fans(2); } },
       { label: t('Bütçe yok'), hours: 1, do: (g, E) => { E.fans(-2); } },
     ],
   },

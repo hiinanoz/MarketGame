@@ -848,10 +848,28 @@ export const CLUB = {
   sponsor: { cost: 400, perLevel: 20, customers: 1.04, fans: 0.6, influence: 0.6 }, // günlük
   donations: [5000, 20000, 60000],
   fansPer: 2500,          // bu kadar bağış = +1 taraftar sevgisi
-  boardAt: 60000,         // toplam bağış → yönetim kuruluna davet
+  boardAt: 60000,         // toplam sponsorluk ödemesi → yönetim kuruluna davet
   matchEvery: 2,          // her 2 günde bir maç
-  season: 10,             // sezon = 10 maç
+  season: 7,              // sezon = 7 maç (8 takım, tek devre)
   teams: 8,
+  // Plan 2.0 §3b: 3. Lig → 2. Lig → 1. Lig (tier 2 → 0). İlk 2 çıkar, son 2 düşer; 1. Lig'de ilk 2 Avrupa'ya.
+  // Kulüp kasası oyuncunun parasından ayrı: bilet, forma, sponsor, bağış gecesi, ödüller. Giderler maç başı maaş.
+  leagues: [
+    { name: '1. Lig', base: [62, 80], ticket: 9000, shirt: 6000, sponsor: 160000, gala: 60000, prize: [300000, 180000, 100000, 60000, 40000, 30000, 20000, 10000], teams: ['Başkent Gücü', 'Liman Spor', 'Kuzey Yıldızı', 'Sahil FK', 'Ova Spor', 'Dağ Kartalları', 'Şehir Birlik'] },
+    { name: '2. Lig', base: [50, 66], ticket: 3500, shirt: 2500, sponsor: 60000, gala: 25000, prize: [120000, 80000, 40000, 25000, 15000, 10000, 8000, 5000], teams: ['Dere Gücü', 'Yaylaspor', 'Değirmen FK', 'Çarşı Gençlik', 'Taşocağı Spor', 'Köprübaşı', 'Fırıncılar İY'] },
+    { name: '3. Lig', base: [38, 54], ticket: 1200, shirt: 800, sponsor: 15000, gala: 10000, prize: [40000, 25000, 12000, 8000, 5000, 3000, 2000, 1000], teams: ['Bahçeli Spor', 'Sanayi Gücü', 'Pınarbaşı', 'Gölyaka FK', 'Tren İstasyonu SK', 'Mahalle Birlik', 'Tuğla Spor'] },
+  ],
+  startCash: 30000,       // kulüp kasası başlangıcı
+  wage: 25,               // maç başı maaş = takım gücü × bu
+  promotion: [0, 90000, 30000], // üst lige çıkış primi (tier'e göre)
+  europe: [80000, 150000, 300000, 800000], // tur ödülleri (2 eleme, çeyrek final, final)
+  players: [
+    { id: 'young', e: '🌱', n: 'Altyapıdan genç yıldız', s: 2, price: 6000 },
+    { id: 'keeper', e: '🧤', n: 'Deneyimli kaleci', s: 3, price: 25000 },
+    { id: 'striker', e: '⚡', n: 'Golcü forvet', s: 6, price: 70000 },
+    { id: 'star', e: '⭐', n: 'Eski milli yıldız', s: 10, price: 220000 },
+  ],
+  crimeTerms: 3,          // yönetimde bu kadar sezondan sonra usulsüzlük kartları
   strength: 50,           // takım gücü (rakipler 40–70)
   transfer: { cost: 30000, perLevel: 300, strength: 4, max: 90 },
   coach: { cost: 15000 },
@@ -981,3 +999,6 @@ export const ESNAF = {
 
 // Sv.30–40 bölüm görünümü (src/rooms.js): bölüm kartları + güvenlik kameraları
 export const ROOMS_VIEW = { fromLevel: 30, longQueue: 4, camFps: 6 };
+
+// Plan 2.0 §2 · Patron paneli (src/patron.js): şehir modu ana ekranı
+export const PATRON = { graphDays: 14 };

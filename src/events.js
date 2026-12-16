@@ -469,6 +469,12 @@ export class Events {
         if (n > 0) summary.push(`⚖️ ${t('hukuki risk ↑')}`);
         else if (n < 0) summary.push(`⚖️ ${t('hukuki risk ↓')}`);
       },
+      /** Kulüp kasası (oyuncunun parası değil). */
+      clubCash(n) {
+        if (!g.club) return;
+        g.club.addCash(n, n >= 0 ? 'bağış' : 'gider');
+        summary.push(`🏦 ${n >= 0 ? '+' : '−'}$${formatMoney(Math.abs(n))} ${t('kulüp kasası')}`);
+      },
       /** Kulüp taraftar sevgisi. */
       fans(n) {
         if (!g.club) return;
