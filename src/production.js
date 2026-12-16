@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { VEG } from './origin.js';
 import { t } from './i18n.js';
 import { PRODUCTS, PRODUCERS, CRISIS, WHOLESALER_DISCOUNT } from './config.js';
 
@@ -16,6 +17,7 @@ export class Supply {
   /** Bir kasanın bugünkü alış fiyatı. */
   costOf(product) {
     let c = PRODUCTS[product].cost * this.discount * (1 - (this.game.holding?.importDiscount ?? 0));
+    if (VEG.has(product)) c *= this.game.perk?.('veg') ?? 1; // Köyden Gelen
     if (this.crisis?.product === product && this.crisis.type === 'price') c *= CRISIS.priceMult;
     return Math.max(1, Math.round(c));
   }

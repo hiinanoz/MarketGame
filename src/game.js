@@ -20,6 +20,7 @@ import { Character } from './character.js';
 import { Shelf, Checkout, UnlockPad, ReturnSpot } from './stations.js';
 import { Customer, Cashier, Stocker, Cleaner, Manager, Guard, Advertiser, Valet } from './actors.js';
 import { MANAGER, zoneOf, SALE_DAY, CAMPAIGN_PROMO, PREMIUM, GFX, GM } from './config.js';
+import { OriginStory, originFx } from './origin.js';
 import { Rating, DirtSystem } from './upkeep.js';
 import { Traffic } from './traffic.js';
 import { Supply, Producer } from './production.js';
@@ -849,8 +850,14 @@ export class Game {
   }
 
   /** XP ekle (müşteri, işletme kârı, satın alım). Seviye atlarsa yeni alanları göster. */
+  /** Başlangıç hikâyesinin küçük etkisi (yoksa 1). */
+  perk(key) {
+    return originFx(this, key);
+  }
+
   gainXp(n) {
     if (n <= 0 || this.city?.finished) return; // oyun bitti: seviye artık ilerlemez
+    n = Math.max(n, Math.round(n * this.perk('xp')));
     this.xp += n;
     let leveled = false;
     // Sv.100 ancak şehrin tamamı alınınca (Kasabanın Hakimi)
@@ -1006,7 +1013,7 @@ export class Game {
     for (const w of this.workers) {
       const boosted = !(w instanceof Manager) && this.managerZones.size > 0 && this.managerZones.has(zoneOf(w.position.x, w.position.z));
       w.setBoost?.(boosted);
-      w.update(boosted ? dt * MANAGER.boost : dt);
+      w.update((boosted ? dt * MANAGER.boost : dt) * this.perk('staff'));
     }
     for (const co of this.checkouts) co.update(dt);
     this.depot.update(dt);
@@ -1379,6 +1386,9 @@ export class Game {
       levelCache: this.level,
       stats: this.stats,
       marketName: this.marketName,
+      origin: this.origin ?? null,
+      originFamily: this.originFamily ?? null,
+      playerName: this.playerName ?? '',
     };
     try {
       const json = JSON.stringify(data);
@@ -1461,6 +1471,9 @@ export class Game {
     this.lastSavedAt = data.savedAt ?? 0;
     if (data.avatar) this.setAvatar(data.avatar, true);
     if (data.marketName) this.setMarketName(data.marketName, true);
+    this.origin = data.origin ?? null;
+    this.originFamily = data.originFamily ?? null;
+    this.playerName = data.playerName ?? '';
     this.decor.afterLoad();
     if (data.depot) this.depot.restore(data.depot);
     else {

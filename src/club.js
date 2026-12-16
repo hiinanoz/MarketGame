@@ -65,6 +65,7 @@ export class Club {
     if (!this.unlocked) return 1;
     let f = this.sponsor ? CLUB.sponsor.customers : 1;
     if (this.involved && this.isMatchDay && this.game.day.phase === 'open') f *= CLUB.matchCustomers;
+    if (this.isMatchDay && this.game.day.phase === 'open') f *= this.game.perk?.('match') ?? 1; // Yarım Kalan Futbolcu
     return f;
   }
 

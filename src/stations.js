@@ -564,7 +564,7 @@ export class Checkout {
     this.timer += dt;
     // Kasiyer başına 0.45 sn; iki kasiyer iki kat hızlı, oyuncu da yardım ederse daha da hızlı
     const boost = this.game.managerZones?.has(zoneOf(this.x, this.z)) ? MANAGER.boost : 1;
-    let rate = (this.cashiers.length / 0.45) * boost + (playerHere ? 1 / 0.3 : 0);
+    let rate = ((this.cashiers.length / 0.45) * boost + (playerHere ? 1 / 0.3 : 0)) * (this.game.perk?.('cash') ?? 1);
     const interval = 1 / rate;
     if (this.timer < interval) return;
     this.timer = 0;

@@ -22,6 +22,7 @@ export class Rating {
   }
 
   add(delta, reason) {
+    if (delta > 0) delta *= this.game.perk?.('rating') ?? 1; // Bakkalın Torunu, Burslu Çocuk
     const before = this.value;
     this.value = THREE.MathUtils.clamp(this.value + delta, 0, 100);
     if (reason && delta < 0 && !this.game.gm?.active && Math.floor(before / 10) !== Math.floor(this.value / 10)) {

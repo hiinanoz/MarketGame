@@ -1,4 +1,5 @@
 import { platform } from './platform.js';
+import { OriginStory } from './origin.js';
 import { GOALS, DECOR, PREMIUM } from './config.js';
 import { formatMoney } from './hud.js';
 import { questText, questEmoji } from './goals.js';
@@ -399,6 +400,12 @@ export class Menus {
 
   startIntro() {
     const g = this.game;
+    if (!g.origin) {
+      g.paused = true;
+      g.originStory ??= new OriginStory(g);
+      g.originStory.start(() => this.startIntro());
+      return;
+    }
     const intro = document.getElementById('intro');
     intro.classList.remove('hidden');
     g.paused = true;

@@ -440,6 +440,7 @@ export class Events {
       /** Nüfuz (siyaset popülerliği). */
       influence(n) {
         if (!g.politics) return;
+        if (n > 0) n = Math.round(n * (g.perk?.('influence') ?? 1));
         g.politics.temp = Math.max(-50, g.politics.temp + n);
         summary.push(`⭐ ${n >= 0 ? '+' : '−'}${Math.abs(n)} ${t('nüfuz')}`);
       },
