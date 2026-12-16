@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { DAY, CEO } from './config.js';
+import { DAY, CEO, DECISIONS } from './config.js';
 import { formatMoney } from './hud.js';
 import { CARDS } from './eventcards.js';
 import { VENUES } from './venues.js';
@@ -19,6 +19,7 @@ const KIND = { decision: '🗂️', event: '🎟️', meeting: '🤝', match: '�
 
 export class Events {
   constructor(game) {
+    this.interest = {};   // alan → seçim ağırlığı (Plan 2.0 karar motoru)
     this.game = game;
     this.active = [];     // bugünkü ajanda: { id, vars, from, to, step, sum, notified }
     this.later = [];      // takip maddeleri: { id, day }
@@ -42,6 +43,7 @@ export class Events {
     if (need === 'holding') return !!g.ceo?.founded;
     if (need === 'politics') return !!g.politics?.started;
     if (need === 'club') return !!(g.club?.unlocked && g.club.involved);
+    if (need === 'social') return !!g.social?.unlocked;
     return true;
   }
 
@@ -94,7 +96,8 @@ export class Events {
     if (card.followup || !this.ready(card)) return false;
     if (card.minLevel && g.level < card.minLevel) return false;
     if (card.maxLevel && g.level > card.maxLevel) return false;
-    if ((this.cooldown[card.id] ?? -99) > g.day.day - CEO.cooldownDays) return false;
+    if (card.once && this.cooldown[card.id] !== undefined) return false; // tek seferlik
+    if ((this.cooldown[card.id] ?? -99) > g.day.day - (card.cooldown ?? CEO.cooldownDays)) return false;
     if (this.active.some((a) => a.id === card.id)) return false;
     try { return card.when ? !!card.when(g) : true; } catch { return false; }
   }
@@ -108,6 +111,24 @@ export class Events {
     return [hourToT(start), hourToT(Math.min(DAY.closeHour, start + len))];
   }
 
+  /** Kartın alanı: siyaset, kulüp, sosyal ya da iş. */
+  domainOf(card) {
+    return ['politics', 'club', 'social'].includes(card?.need) ? card.need : 'business';
+  }
+
+  /** İlgi ağırlığı: oyuncunun sık seçtiği alan daha sık gelir; Baron döneminde siyaset/kulüp seyrekleşir. */
+  interestOf(card) {
+    const d = this.domainOf(card);
+    const all = Object.values(this.interest).reduce((a, b) => a + b, 0);
+    let m = 1;
+    if (all >= 6) {
+      const share = (this.interest[d] ?? 0) / all;
+      m = Math.max(DECISIONS.interestMin, Math.min(DECISIONS.interestMax, 0.6 + share * 2));
+    }
+    if (this.game.level >= DECISIONS.baronLevel && (d === 'politics' || d === 'club')) m *= DECISIONS.baronCivic;
+    return m;
+  }
+
   planDay() {
     const g = this.game;
     this.plannedDay = g.day.day;
@@ -115,10 +136,11 @@ export class Events {
     const pool = CARDS.filter((c) => this.eligible(c));
     const n = Math.min(pool.length, this.dailyCount());
     const picked = [];
+    const w = (c) => (c.weight ?? 1) * this.interestOf(c);
     for (let i = 0; i < n; i++) {
-      const total = pool.reduce((a, c) => a + (c.weight ?? 1), 0);
+      const total = pool.reduce((a, c) => a + w(c), 0);
       let r = Math.random() * total;
-      const k = pool.findIndex((c) => (r -= c.weight ?? 1) <= 0);
+      const k = pool.findIndex((c) => (r -= w(c)) <= 0);
       picked.push(pool.splice(Math.max(0, k), 1)[0]);
     }
     // Takip maddeleri bugün gelir
@@ -242,7 +264,11 @@ export class Events {
         entry.step = next;
       } else {
         this.active.splice(this.active.indexOf(entry), 1);
-        if (!auto) g.goals?.event('decide');
+        if (!auto) {
+          g.goals?.event('decide');
+          const d = this.domainOf(card);
+          this.interest[d] = (this.interest[d] ?? 0) * 0.95 + 1; // yakın seçimler daha ağır
+        }
         const text = `${card.emoji} ${t(card.title, entry.vars)} → ${entry.labels.join(' → ')}${auto ? ` (${t('süre doldu')})` : ''}${entry.sum.length ? ` · ${entry.sum.join(' · ')}` : ''}`;
         this.addLog(text);
         if (!this.panelOpen()) g.hud.toast(text);
@@ -475,6 +501,22 @@ export class Events {
         g.club.addCash(n, n >= 0 ? 'bağış' : 'gider');
         summary.push(`🏦 ${n >= 0 ? '+' : '−'}$${formatMoney(Math.abs(n))} ${t('kulüp kasası')}`);
       },
+      /** Aile, sağlık, stres (sosyal hayat). */
+      family(n) {
+        if (!g.social) return;
+        g.social.add('family', n);
+        summary.push(`👪 ${n >= 0 ? '+' : '−'}${Math.abs(n)} ${t('aile')}`);
+      },
+      health(n) {
+        if (!g.social) return;
+        g.social.add('health', n);
+        summary.push(`🩺 ${n >= 0 ? '+' : '−'}${Math.abs(n)} ${t('sağlık')}`);
+      },
+      stress(n) {
+        if (!g.social) return;
+        g.social.add('stress', n);
+        if (n > 0) summary.push(`🔥 ${t('stres ↑')}`);
+      },
       /** Kulüp taraftar sevgisi. */
       fans(n) {
         if (!g.club) return;
@@ -521,12 +563,12 @@ export class Events {
   }
 
   serialize() {
-    return { v: 2, active: this.active, later: this.later, cooldown: this.cooldown, mods: this.mods, log: this.log, plannedDay: this.plannedDay, closedDay: this.closedDay };
+    return { v: 2, active: this.active, later: this.later, cooldown: this.cooldown, mods: this.mods, log: this.log, plannedDay: this.plannedDay, closedDay: this.closedDay, interest: this.interest };
   }
 
   restore(d) {
     if (!d) return;
-    Object.assign(this, { later: d.later ?? [], cooldown: d.cooldown ?? {}, mods: d.mods ?? [], log: d.log ?? [], closedDay: d.closedDay ?? 0 });
+    Object.assign(this, { later: d.later ?? [], cooldown: d.cooldown ?? {}, mods: d.mods ?? [], log: d.log ?? [], closedDay: d.closedDay ?? 0, interest: d.interest ?? {} });
     if (d.v === 2) {
       this.active = (d.active ?? []).filter((a) => CARDS.some((c) => c.id === a.id));
       this.plannedDay = d.plannedDay ?? 0;

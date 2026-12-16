@@ -103,6 +103,7 @@ export class DayCycle {
     g.housing.endOfDay(this.today);   // kiracılar, tadilat, haftalık kira geliri
     g.club.endOfDay(this.today);      // sponsorluk, maç, sezon
     g.esnaf.endOfDay(this.today);     // veresiye tahsilatı, Macros payı
+    g.social.endOfDay(this.today);    // aile, sağlık, stres
     g.legal.endOfDay(this.today);     // hukuki risk, soruşturma
     g.relations.endOfDay();           // ilişkiler sıfıra doğru
     g.plaza.endOfDay();               // tecrübeli asistanın ufak işleri

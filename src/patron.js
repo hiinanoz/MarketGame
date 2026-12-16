@@ -55,7 +55,7 @@ export class PatronPanel {
     this.tick = 0;
     this.renderTop();
     this.drawLive();
-    if (this.tab === 'today' || this.tab === 'club' || this.tab === 'politics') this.renderBody(true);
+    if (this.tab !== 'news') this.renderBody(true);
   }
 
   render() {
@@ -75,7 +75,7 @@ export class PatronPanel {
       m.push(['🏛️', g.politics.popularity, t('Nüfuz')]);
       m.push(['❤️', g.politics.satisfaction, t('Halk')]);
     }
-    if (g.life2) for (const x of g.life2.meters()) m.push(x);
+    if (g.social) for (const x of g.social.meters()) m.push(x);
     if (g.politics?.started || g.legal.risk > 0) m.push(['⚖️', g.legal.levelText, t('Hukuki risk')]);
     if (g.club?.unlocked) m.push(['⚽', `${g.club.position}.`, t(CLUB.leagues[g.club.tier].name)]);
     return m;
@@ -138,7 +138,7 @@ export class PatronPanel {
           <button data-act="politics">${t('Siyaset paneli')}</button></div>`;
       }
     } else if (this.tab === 'life') {
-      html = g.life2?.html() ?? `<p class="note">${t('Hayatın: aile, arkadaşlar ve sağlık yakında burada.')}</p>`;
+      html = g.social.html();
     } else if (this.tab === 'news') html = g.plaza.tvHtml();
     if (soft && html === this.lastBody) return;
     this.lastBody = html;
@@ -223,6 +223,11 @@ export class PatronPanel {
       this.renderTabs();
       this.renderBody();
       return;
+    }
+    if (b.dataset.soc) {
+      g.social.action(b.dataset.soc);
+      this.renderTop();
+      return this.renderBody();
     }
     const act = b.dataset.act;
     if (!act) return;

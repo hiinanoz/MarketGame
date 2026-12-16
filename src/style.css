@@ -1008,3 +1008,17 @@ body.rooms-on.in-ceo #rooms-bar, body.rooms-on.in-plaza #rooms-bar { display: no
 .ceo-table tr.upz td:first-child { box-shadow: inset 3px 0 0 #3aa35b; }
 .ceo-table tr.euz td:first-child { box-shadow: inset 3px 0 0 #2f7be5; }
 .ceo-table tr.downz td:first-child { box-shadow: inset 3px 0 0 #d84a4a; }
+
+/* Plan 2.0 · Hayatım (sosyal hayat) */
+.soc-meters { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.soc-meters b { font-size: 12px; }
+.soc-bar { height: 7px; border-radius: 5px; background: #e6e9ee; overflow: hidden; margin-top: 3px; }
+.soc-bar i { display: block; height: 100%; }
+.soc-p { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid rgba(0,0,0,0.06); font-size: 13.5px; }
+.soc-p > span { font-size: 26px; }
+.soc-p > div { flex: 1; }
+.soc-p small { display: block; font-size: 12px; opacity: 0.7; }
+.soc-acts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 10px 0 6px; }
+.soc-acts button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px; font-size: 20px; }
+.soc-acts b { font-size: 12.5px; }
+.soc-acts small { font-size: 11px; opacity: 0.7; }

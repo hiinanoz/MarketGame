@@ -1002,3 +1002,10 @@ export const ROOMS_VIEW = { fromLevel: 30, longQueue: 4, camFps: 6 };
 
 // Plan 2.0 §2 · Patron paneli (src/patron.js): şehir modu ana ekranı
 export const PATRON = { graphDays: 14 };
+
+// Plan 2.0 §3 · Sosyal hayat (src/social.js)
+export const SOCIAL = { fromLevel: 40, partnerFrom: 42, gift: 800, doctor: 1500, gym: 200, checkupEvery: 15 };
+
+// Plan 2.0 §4 · Karar motoru: ilgi ağırlığı (sık seçilen alanın kartları daha sık), Baron döneminde
+// siyaset/kulüp kartları seyrekleşir.
+export const DECISIONS = { interestMin: 0.7, interestMax: 1.6, baronLevel: 66, baronCivic: 0.6 };

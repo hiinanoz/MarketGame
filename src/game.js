@@ -23,6 +23,7 @@ import { MANAGER, zoneOf, SALE_DAY, CAMPAIGN_PROMO, PREMIUM, GFX, GM } from './c
 import { OriginStory, originFx } from './origin.js';
 import { Esnaf } from './esnaf.js';
 import { RoomsView } from './rooms.js';
+import { Social } from './social.js';
 import { Rating, DirtSystem } from './upkeep.js';
 import { Traffic } from './traffic.js';
 import { Supply, Producer } from './production.js';
@@ -161,6 +162,7 @@ export class Game {
     this.club = new Club(this);
     this.esnaf = new Esnaf(this);
     this.roomsView = new RoomsView(this);
+    this.social = new Social(this);
     this.legal = new Legal(this);
     this.ceoDesk = new CeoDesk(this);
     this.relations = new Relations(this);
@@ -1398,6 +1400,7 @@ export class Game {
       marketName: this.marketName,
       origin: this.origin ?? null,
       esnaf: this.esnaf.serialize(),
+      social: this.social.serialize(),
       originFamily: this.originFamily ?? null,
       playerName: this.playerName ?? '',
     };
@@ -1484,6 +1487,7 @@ export class Game {
     if (data.marketName) this.setMarketName(data.marketName, true);
     this.origin = data.origin ?? null;
     this.esnaf.restore(data.esnaf);
+    this.social.restore(data.social);
     this.originFamily = data.originFamily ?? null;
     this.playerName = data.playerName ?? '';
     this.decor.afterLoad();
