@@ -85,7 +85,7 @@ export const GUARD_SPOTS = { door1: [3.4, 2.6], door2: [23.4, 2.6] };
 export const OFFICE = { minX: 7.5, maxX: 12, minZ: -16, maxZ: -10.5, door: [8.4, -11.8] };
 export const BANK = {
   loanRate: 0.04,       // günlük kredi faizi
-  depositRate: 0.02,    // günlük mevduat faizi
+  depositRate: 0.003,   // günlük mevduat faizi (yatırımlardan düşük kalmalı: kendi bankan %1.5, kira ~%2.5)
   limitBase: 500,       // kredi limiti = limitBase + seviye × limitPerLevel
   missLimit: 3,         // faiz üst üste bu kadar gün ödenmezse banka bir işletmeye el koyar
   seizeRatio: 0.7,      // el konan işletmenin değerinin bu kadarı borçtan düşülür (geri alım fiyatı)
@@ -890,7 +890,8 @@ export const FINANCE = {
   // Kendi bankan
   bank: {
     license: { level: 70, price: 250000 },
-    rate: 0.01,             // sermayenin günlük faiz geliri (halka verilen krediler)
+    rate: 0.015,            // sermayenin günlük faiz geliri (halka verilen krediler); mevduattan yüksek
+    ownLoan: 0.5,           // kendi bankan açıkken senin kredi faizin bu kadarla çarpılır
     branch: { level: 71, price: 50000, income: 1500, max: 4 },
     card: { level: 72, price: 80000, boost: 0.3 },
     insurance: { level: 72, price: 80000, boost: 0.2 },

@@ -667,7 +667,7 @@ export class Game {
   /** Gün sonunda ödenecekler (maaş, faiz, fatura, kira günü ise kira). */
   get dueTonight() {
     const b = this.bank;
-    let n = this.dailyPayroll + Math.round(b.debt * BANK.loanRate + b.startDebt * START_LOAN.rate) + this.energy.estimatedBill;
+    let n = this.dailyPayroll + b.dailyInterest + this.energy.estimatedBill;
     if (this.day.day % RENT.week === 0) n += this.rent.weeklyTotal;
     return n;
   }

@@ -201,7 +201,7 @@ export class Goals {
     const gameDays = Math.min(GOALS.offlineDaysPerRealDay, realDays * GOALS.offlineDaysPerRealDay);
     const hasManager = g.workers.some((w) => w.role === 'manager');
     // Net kazanç: ciro − maaşlar − faiz − kira (günlük payı)
-    const net = Math.max(0, avg - g.dailyPayroll - g.bank.debt * BANK.loanRate - (g.rent?.weeklyTotal ?? 0) / 7);
+    const net = Math.max(0, avg - g.dailyPayroll - g.bank.dailyInterest - (g.rent?.weeklyTotal ?? 0) / 7);
     const amount = Math.round(net * gameDays * (hasManager ? 1 : 0.5));
     if (amount < 10) return null;
     return { amount, minutes: Math.round(ms / 60e3), gameDays, capped: realDays >= 1, manager: hasManager };

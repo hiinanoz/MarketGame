@@ -7,9 +7,29 @@ import { formatMoney } from './hud.js';
 export class Bank {
   constructor(game) {
     this.game = game;
-    this.debt = 0;       // normal kredi (%4/gün)
-    this.startDebt = 0;  // kuruluş kredisi (marketi alırken, %1/gün)
+    this.debt = 0;       // normal kredi (BANK.loanRate, indirimlerle azalır)
+    this.startDebt = 0;  // kuruluş kredisi (marketi alırken, START_LOAN.rate)
     this.deposit = 0;
+  }
+
+  /** Kredi faizi çarpanı: kendi bankan / Şehir Bankası / finans merkezi / banka müdürüyle ilişki. */
+  get rateFactor() {
+    const g = this.game;
+    return (g.finance?.interestFactor ?? 1) * (g.relations?.bankRate ?? 1);
+  }
+
+  /** Bugünkü gerçek günlük oranlar. */
+  get loanRate() {
+    return BANK.loanRate * this.rateFactor;
+  }
+
+  get startRate() {
+    return START_LOAN.rate * this.rateFactor;
+  }
+
+  /** Gün sonu ödenecek faiz (indirimler dahil). */
+  get dailyInterest() {
+    return Math.round(this.debt * this.loanRate) + Math.round(this.startDebt * this.startRate);
   }
 
   get totalDebt() {
@@ -100,9 +120,8 @@ export class Bank {
    */
   payInterest(today) {
     const g = this.game;
-    const f = (g.finance?.interestFactor ?? 1) * (g.relations?.bankRate ?? 1); // Şehir Bankası / finans merkezi / banka müdürüyle ilişki
-    const a = Math.round(this.debt * BANK.loanRate * f);
-    const b = Math.round(this.startDebt * START_LOAN.rate * f);
+    const a = Math.round(this.debt * this.loanRate);
+    const b = Math.round(this.startDebt * this.startRate);
     const due = a + b;
     let paid = Math.min(due, Math.max(0, Math.floor(g.money)));
     g.money -= paid;

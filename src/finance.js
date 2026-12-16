@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { t } from './i18n.js';
+import { t, num } from './i18n.js';
 import { FINANCE } from './config.js';
 import { prop } from './assets.js';
 import { textTexture } from './fx.js';
@@ -49,10 +49,10 @@ export class Finance {
     return this.effect('electricity');
   }
 
-  /** Kredi faizi çarpanı: Şehir Bankası sende → yarı; finans merkezi → faizsiz. */
+  /** Kredi faizi çarpanı: kendi bankan → yarı, Şehir Bankası sende (%51) → yarı; finans merkezi → faizsiz. */
   get interestFactor() {
     if (this.bank?.center) return 0;
-    return this.effect('interest');
+    return this.effect('interest') * (this.bank ? FINANCE.bank.ownLoan : 1);
   }
 
   get limitFactor() {
@@ -293,7 +293,7 @@ export class Finance {
         const ctrl = this.controls(k);
         parts.push(`<div class="biz ${ctrl ? 'owned' : locked ? 'locked' : ''}">
           <div class="biz-head"><span class="biz-e">${c.emoji}</span><div><b>${c.name}</b><small>%1 = $${formatMoney(s.price)} <span class="${ch >= 0 ? 'up' : 'down'}">${ch >= 0 ? '▲' : '▼'}%${Math.abs(ch).toFixed(1)}</span> · ${sparkline(h)}</small></div></div>
-          <div class="biz-row"><span>${t('Hissen')}</span><b>%${s.owned}${ctrl ? ` · 🏆 ${t('kontrol')}` : ''}</b><small>%${FINANCE.control}: ${c.effectText}</small></div>
+          <div class="biz-row"><span>${t('Hissen')}</span><b>%${s.owned}${ctrl ? ` · 🏆 ${t('kontrol')}` : ''}</b><small>${ctrl ? `🏆 ${c.effectText}` : t('%{pct} hisseyle: {effect} (şu an etkisi yok)', { pct: FINANCE.control, effect: c.effectText })}</small></div>
           <div class="biz-btns">${locked ? `<span class="lock">🔒 ${t('Sv.{n}\'de borsaya açılır', { n: c.level })}</span>` : `
             <button data-sbuy="${k}:1" ${m < s.price || s.owned >= 100 ? 'disabled' : ''}>+%1</button>
             <button data-sbuy="${k}:10" ${m < s.price * 10 || s.owned >= 100 ? 'disabled' : ''}>+%10 ($${formatMoney(s.price * 10)})</button>
@@ -314,7 +314,7 @@ export class Finance {
         return g.level < u.level ? `<span class="lock">${label} ${lv(u.level)}</span>` : `<button data-up="${k}" ${m < u.price ? 'disabled' : ''}>${label} $${formatMoney(u.price)}</button>`;
       };
       parts.push(`<div class="biz owned"><div class="biz-head"><span class="biz-e">🏦</span><div><b>${this.bankName}${b.center ? ` · 🏙️ ${t('Finans merkezi')}` : ''}</b><small>${t('Günlük gelir ~${n} · şube {b}/{max}', { n: formatMoney(this.bankIncome), b: b.branches, max: B.branch.max })}${b.card ? ' · 💳' : ''}${b.insurance ? ' · 🛡️' : ''}</small></div></div>
-        <div class="biz-row"><span>💰 ${t('Sermaye')}</span><b>$${formatMoney(b.capital)}</b><small>${t('günlük %{n} faiz geliri', { n: (B.rate * 100).toFixed(0) })}</small></div>
+        <div class="biz-row"><span>💰 ${t('Sermaye')}</span><b>$${formatMoney(b.capital)}</b><small>${t('günlük %{n} faiz geliri', { n: num(B.rate * 100) })} · ${t('kendi kredi faizin −%{n}', { n: Math.round((1 - B.ownLoan) * 100) })}</small></div>
         <div class="bank-group"><span>${t('Sermaye')}</span><button data-cap="10000" ${m < 10000 ? 'disabled' : ''}>+$10K</button><button data-cap="100000" ${m < 100000 ? 'disabled' : ''}>+$100K</button><button data-cap="-10000" ${b.capital < 10000 ? 'disabled' : ''}>−$10K</button></div>
         <div class="biz-btns">${up('branch', `🏦 ${t('Şube')}`)}${up('card', `💳 ${t('Kredi kartı')}`)}${up('insurance', `🛡️ ${t('Sigorta')}`)}${up('center', `🏙️ ${t('Finans merkezi')}`)}</div></div>`);
     }
@@ -325,7 +325,7 @@ export class Finance {
     const fx = [];
     if (this.customerFactor > 1) fx.push(t('müşteri ×{n}', { n: this.customerFactor }));
     if (this.electricityFactor < 1) fx.push(t('elektrik −%50'));
-    if (this.interestFactor < 1) fx.push(this.interestFactor === 0 ? t('kredi faizi yok') : t('kredi faizi −%50'));
+    if (this.interestFactor < 1) fx.push(this.interestFactor === 0 ? t('kredi faizi yok') : t('kredi faizi −%{n}', { n: Math.round((1 - this.interestFactor) * 100) }));
     if (fx.length) parts.push(`<p class="note">🏆 ${t('Etkiler: {list}', { list: fx.join(' · ') })}</p>`);
     return parts.join('');
   }

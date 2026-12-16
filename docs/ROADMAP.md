@@ -134,7 +134,7 @@ Her işletmenin bir **arsa şeridi** vardır (ön cephe yola bakar, modüller ar
 
 - **Liman ve sanayi bölgesi** ön caddenin güneyinde, kıyıda (Sv.66'da yürünebilir): Anadolu Otel ve Lezzet Restoran Zinciri (Sv.68), Kasaba Limanı (Sv.69; modül başı mal alımı %8 ucuz, Sv.78 genişletme), Sanayi Fabrikası (Sv.73), Kasaba AVM (Sv.75, +%5 müşteri), Havalimanı ihalesi (Sv.76, +%10 müşteri). Hepsi boş gelir: müdür, muhasebeci, çalışan atanır.
 - **Yatırım şirketi** (Sv.66): tabletteki 📈 Finans sekmesinde borsa. Hisse fiyatları her gün değişir, temettü öder. %51 = kontrol: Ucuzcu zinciri (+%10 müşteri, Sv.66), Anadolu Otelcilik / Kasaba Tekstil (temettü ×2), Kuzey Enerji (Sv.74, elektrik −%50), Şehir Bankası (Sv.79, kredi faizi −%50).
-- **Kendi bankan** (Sv.70 lisans): sermaye koy → günlük %1 faiz geliri; şubeler (Sv.71, 4'e kadar), kredi kartı ve sigorta (Sv.72, gelir +%30/+%20), **finans merkezi** (Sv.80): kendi kredilerin faizsiz, kredi limiti ×2. Banka genel merkezi binası kıyıda görünür.
+- **Kendi bankan** (Sv.70 lisans): sermaye koy → günlük %1,5 faiz geliri, banka açıkken kendi kredi faizin −%50; şubeler (Sv.71, 4'e kadar), kredi kartı ve sigorta (Sv.72, gelir +%30/+%20), **finans merkezi** (Sv.80): kendi kredilerin faizsiz, kredi limiti ×2. Banka genel merkezi binası kıyıda görünür.
 - **Halka arz** (Sv.77): şirket değerinin %20'si nakit. Tablette şirket değeri ve portföy görünür.
 - Yeni modeller: KayKit City Builder binaları (B, E, G, H; CC0, mevcut dokuyu paylaşır).
 

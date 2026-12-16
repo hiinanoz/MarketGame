@@ -1,7 +1,10 @@
 import * as THREE from 'three';
-import { t } from './i18n.js';
+import { t, num } from './i18n.js';
 import { prop } from './assets.js';
-import { OFFICE, PRODUCTS, SPECIALS, specialsAt, CAMPAIGN, RENT, AD_TYPES, ACCOUNTANT_TIERS, SALE_DAY, CAMPAIGN_PROMO, GM } from './config.js';
+import { OFFICE, PRODUCTS, SPECIALS, specialsAt, CAMPAIGN, RENT, AD_TYPES, ACCOUNTANT_TIERS, SALE_DAY, CAMPAIGN_PROMO, GM, BANK, FINANCE } from './config.js';
+
+// Günlük oranı yüzde olarak yaz (0.003 → 0,3)
+const pct = (r) => num(Math.round(r * 10000) / 100);
 import { formatMoney } from './hud.js';
 
 // Muhasebe odası: mağazanın arka sağ köşesi. İçeri girince Sipariş / Banka / Kampanya paneli açılır.
@@ -267,6 +270,18 @@ class OfficePanel {
     document.getElementById('bank-sec').innerHTML = this.bankHtml();
   }
 
+  /** Kredi faizi neden indirimli? */
+  rateReasons() {
+    const g = this.game;
+    const f = g.finance;
+    const out = [];
+    if (f?.bank?.center) return [t('finans merkezi')];
+    if (f?.bank) out.push(t('kendi bankan'));
+    if (f?.controls?.('banka')) out.push(FINANCE.companies.banka.name);
+    if ((g.relations?.bankRate ?? 1) < 1) out.push(t('banka müdürüyle iyi ilişki'));
+    return out;
+  }
+
   /** Banka ekranı (market ofisi ve 💼 tabletin 🏦 sekmesi aynı içeriği kullanır). */
   bankHtml() {
     const b = this.game.bank;
@@ -278,12 +293,13 @@ class OfficePanel {
     return `
       <div class="stats">
         ${row(t('Nakit'), m)}
-        ${row(t('Mevduat (+%2/gün)'), b.deposit)}
-        ${row(t('Kredi borcu (%4/gün)'), b.debt, b.debt ? 'warn' : '')}
-        ${b.startDebt ? row(t('Kuruluş kredisi (%1/gün)'), b.startDebt, 'warn') : ''}
+        ${row(t('Mevduat (+%{n}/gün)', { n: pct(BANK.depositRate) }), b.deposit)}
+        ${row(t('Kredi borcu (%{n}/gün)', { n: pct(b.loanRate) }), b.debt, b.debt ? 'warn' : '')}
+        ${b.startDebt ? row(t('Kuruluş kredisi (%{n}/gün)', { n: pct(b.startRate) }), b.startDebt, 'warn') : ''}
         ${row(t('Kullanılabilir kredi'), b.available)}
       </div>
-      ${row(t('Günlük faiz (gün sonu nakitten)'), b.debt * 0.04 + b.startDebt * 0.01, b.missed ? 'warn' : '')}
+      ${row(t('Günlük faiz (gün sonu nakitten)'), b.dailyInterest, b.missed ? 'warn' : '')}
+      ${b.rateFactor < 1 ? `<p class="note">🏦 ${t('Kredi faizin indirimli: −%{n} ({why})', { n: Math.round((1 - b.rateFactor) * 100), why: this.rateReasons().join(', ') })}</p>` : ''}
       ${row(t('Günlük maaşlar (gün sonu)'), this.game.dailyPayroll)}
       ${b.missed ? `<p class="note warn">⚠️ ${t('Faiz {n} gündür ödenemedi. {left} gün daha ödenmezse banka en değersiz işletmene el koyar.', { n: b.missed, left: 3 - b.missed })}</p>` : ''}
       ${this.game.holding.businesses.some((x) => x.seized) ? `<p class="note">🏦 ${t('Bankaya geçen işletmeler borcun tamamen kapanınca 💼 tabletten geri alınabilir.')}</p>` : ''}
