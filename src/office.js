@@ -399,7 +399,7 @@ class OfficePanel {
       sec.innerHTML = parts.join('');
       return;
     }
-    const options = specialsAt(this.game.level).filter((k) => !c.isScheduled(k));
+    const options = specialsAt(this.game.level, this.game.esnaf?.early).filter((k) => !c.isScheduled(k));
     if (!options.includes(this.campaignPick)) this.campaignPick = options[0];
     const cards = options.map((k) => {
       const p = PRODUCTS[k];

@@ -217,7 +217,7 @@ export class MarketAccountant extends Character {
       const sellRate = r ? r.sold / Math.max(1, r.qty) : 0.8;
       return (p.price - p.cost) * (0.5 + sellRate);
     };
-    const ranked = specialsAt(this.game.level).filter((k) => !c.isScheduled(k)).sort((a, b) => score(b) - score(a));
+    const ranked = specialsAt(this.game.level, this.game.esnaf?.early).filter((k) => !c.isScheduled(k)).sort((a, b) => score(b) - score(a));
     let budget = (g.money - this.reserve) * (this.expert ? 0.7 : 0.6);
     let made = 0;
     for (const product of ranked) {

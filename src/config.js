@@ -38,7 +38,8 @@ export const PRODUCTS = {
 };
 export const SPECIALS = Object.keys(PRODUCTS).filter((k) => PRODUCTS[k].special);
 /** Bu seviyede kampanyada seçilebilen özel ürünler. */
-export const specialsAt = (level) => SPECIALS.filter((k) => (PRODUCTS[k].level ?? 0) <= level);
+// early: istek defteriyle erken açılan ürünler (esnaf.early)
+export const specialsAt = (level, early = null) => SPECIALS.filter((k) => (PRODUCTS[k].level ?? 0) <= level || early?.has(k));
 
 // ---- Seviyeler ----------------------------------------------------------------
 // Ödeme yapıp çıkan her müşteri 1 XP. LEVELS[i] = (i+1). seviyeye ulaşmak için gereken toplam XP.
@@ -963,4 +964,17 @@ export const LIFE = {
 export const ACCOUNTANT_TIERS = {
   junior: { name: t('Stajyer muhasebeci'), emoji: '🧑‍💼', wage: 70 },
   expert: { name: t('Tecrübeli muhasebeci'), emoji: '🎓', wage: 140, hire: 600 },
+};
+
+// Plan 2.0 · Dönem 1 Esnaf (src/esnaf.js)
+export const ESNAF = {
+  regularChance: 0.22,  // yeni yaya müşterinin müdavim olma olasılığı
+  heartFactor: 0.03,    // ortalama ♥ (2 üstü) başına müşteri etkisi
+  gossipFactor: 0.02,   // Gülsüm Hanım'ın ♥ etkisi
+  macrosLevel: 15,      // rakip Macros gelir
+  macrosStart: 62,      // başlangıç pazar payın (%)
+  beatShare: 60,        // Sv.40'ta bu payın üstü: Macros çekilir
+  requestFrom: 25,      // istek defteri
+  requestNeed: 3,
+  cardCooldown: 20,     // aynı karar en erken kaç gün sonra
 };

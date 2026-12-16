@@ -102,6 +102,7 @@ export class DayCycle {
     g.rent.settle(this.today);        // haftalık kiralar (7. günün sonunda)
     g.housing.endOfDay(this.today);   // kiracılar, tadilat, haftalık kira geliri
     g.club.endOfDay(this.today);      // sponsorluk, maç, sezon
+    g.esnaf.endOfDay(this.today);     // veresiye tahsilatı, Macros payı
     g.legal.endOfDay(this.today);     // hukuki risk, soruşturma
     g.relations.endOfDay();           // ilişkiler sıfıra doğru
     g.plaza.endOfDay();               // tecrübeli asistanın ufak işleri
@@ -137,6 +138,7 @@ export class DayCycle {
     this.game.supply.rollCrisis();
     this.game.ads.startDay();         // reklamlar, belediye denetimi
     this.game.campaign.startDay();
+    this.game.esnaf.startDay();       // hava ve takvim
     this.game.goals.rollQuests();      // günün görevleri
     this.game.hud.syncQuests?.();
     this.game.save();

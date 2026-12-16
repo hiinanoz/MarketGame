@@ -321,7 +321,7 @@ export class Customer extends Character {
       g.day.today.crates++;
     }
     if (total) g.earn(total, this.position.clone().add(new THREE.Vector3(0, 2, 0)));
-    g.onCustomerPaid();
+    g.onCustomerPaid(this);
     this.paid();
   }
 

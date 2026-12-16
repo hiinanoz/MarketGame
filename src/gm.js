@@ -55,7 +55,7 @@ export class GeneralManager {
     const g = this.game;
     const n = g.premium ? GM.campaigns.premium : GM.campaigns.standard;
     const results = g.campaign.lastResults ?? {};
-    const pool = specialsAt(g.level);
+    const pool = specialsAt(g.level, g.esnaf?.early);
     if (!pool.length) return (this.camps = []);
     pool.sort((a, b) => (results[b]?.sold ?? 0) - (results[a]?.sold ?? 0) || Math.random() - 0.5);
     const [lo, hi] = GM.campaignBoost;

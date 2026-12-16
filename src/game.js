@@ -21,6 +21,7 @@ import { Shelf, Checkout, UnlockPad, ReturnSpot } from './stations.js';
 import { Customer, Cashier, Stocker, Cleaner, Manager, Guard, Advertiser, Valet } from './actors.js';
 import { MANAGER, zoneOf, SALE_DAY, CAMPAIGN_PROMO, PREMIUM, GFX, GM } from './config.js';
 import { OriginStory, originFx } from './origin.js';
+import { Esnaf } from './esnaf.js';
 import { Rating, DirtSystem } from './upkeep.js';
 import { Traffic } from './traffic.js';
 import { Supply, Producer } from './production.js';
@@ -157,6 +158,7 @@ export class Game {
     this.gm = new GeneralManager(this);
     this.events = new Events(this);
     this.club = new Club(this);
+    this.esnaf = new Esnaf(this);
     this.legal = new Legal(this);
     this.ceoDesk = new CeoDesk(this);
     this.relations = new Relations(this);
@@ -840,7 +842,8 @@ export class Game {
   }
 
   /** Ödeme yapıp çıkan her müşteri. */
-  onCustomerPaid() {
+  onCustomerPaid(c = null) {
+    this.esnaf.onPaid(c);
     this.rating.add(RATING.paid);
     this.day.today.customers++;
     this.stats.customers = (this.stats.customers ?? 0) + 1;
@@ -869,6 +872,7 @@ export class Game {
       const names = [...new Set(UNLOCKS.filter((u) => u.level === this.level).map((u) =>
         u.type === 'shelfStage' ? 'Raf kapasitesi' : this.padLabel(u).title))];
       this.hud.levelUp(this.level, names);
+      this.esnaf.onLevel(this.level);
       this.hud.syncSpeed();
       this.hud.syncSpeedSeg?.();
       this.audio.play('unlock');
@@ -947,6 +951,7 @@ export class Game {
     }
     const c = new Customer(this, thief ? 'Rogue_Hooded' : model, shelf, qty, door, slot, { thief });
     this.customers.push(c);
+    this.esnaf.onSpawn(c);
     return c;
   }
 
@@ -981,6 +986,7 @@ export class Game {
     // Şehir moduna ilk geçiş: plaza açılır, sekreter kendini tanıtır
     if (this.cityMode && !this.plaza.introDone && !this.simulating && !this.paused && !this.viewMode && this.day.phase === 'open') this.ceoDesk.show();
     this.club.update(dt);
+    this.esnaf.update();
     this.legal.update();
     this.timers.goals = (this.timers.goals ?? 0) - dt;
     if (this.timers.goals <= 0) {
@@ -995,7 +1001,7 @@ export class Game {
     // Müşteri üretimi: günün saatine göre yoğunluk, kapalıyken yok
     this.dirt.enabled = this.level >= DIRT.fromLevel;
     this.rating.update(dt);
-    const rush = this.day.rush * this.rating.spawnFactor * this.adBoost * this.campaign.rushBoost * this.ads.factor * this.politics.customerFactor * this.holding.customerFactor * this.finance.customerFactor * this.decor.customerFactor * this.events.customerFactor * this.club.customerFactor;
+    const rush = this.day.rush * this.rating.spawnFactor * this.adBoost * this.campaign.rushBoost * this.ads.factor * this.politics.customerFactor * this.holding.customerFactor * this.finance.customerFactor * this.decor.customerFactor * this.events.customerFactor * this.club.customerFactor * this.esnaf.customerFactor;
     // Genel müdür varken ekranda az müşteri (cironun çoğu özetten gelir)
     const quiet = this.gm.active;
     const maxCustomers = quiet ? GM.maxVisible : Math.round((3 + this.shelves.length * 2) * Math.max(0.6, rush));
@@ -1013,7 +1019,7 @@ export class Game {
     for (const w of this.workers) {
       const boosted = !(w instanceof Manager) && this.managerZones.size > 0 && this.managerZones.has(zoneOf(w.position.x, w.position.z));
       w.setBoost?.(boosted);
-      w.update((boosted ? dt * MANAGER.boost : dt) * this.perk('staff'));
+      w.update((boosted ? dt * MANAGER.boost : dt) * this.perk('staff') * this.esnaf.speedOf(w));
     }
     for (const co of this.checkouts) co.update(dt);
     this.depot.update(dt);
@@ -1387,6 +1393,7 @@ export class Game {
       stats: this.stats,
       marketName: this.marketName,
       origin: this.origin ?? null,
+      esnaf: this.esnaf.serialize(),
       originFamily: this.originFamily ?? null,
       playerName: this.playerName ?? '',
     };
@@ -1472,6 +1479,7 @@ export class Game {
     if (data.avatar) this.setAvatar(data.avatar, true);
     if (data.marketName) this.setMarketName(data.marketName, true);
     this.origin = data.origin ?? null;
+    this.esnaf.restore(data.esnaf);
     this.originFamily = data.originFamily ?? null;
     this.playerName = data.playerName ?? '';
     this.decor.afterLoad();

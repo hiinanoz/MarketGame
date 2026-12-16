@@ -592,7 +592,7 @@ export class Checkout {
     // Ödeme bitti
     this.queue.shift();
     front.paid();
-    this.game.onCustomerPaid();
+    this.game.onCustomerPaid(front);
     this.queue.forEach((c, i) => c.moveInQueue(i));
   }
 }
