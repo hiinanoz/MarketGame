@@ -761,6 +761,8 @@ export const HOUSING = {
   fromLevel: 36,
   plotPrice: 3000,
   plotSize: 10,
+  // Ölçekleme (Plan 2.0 §5): arsalar azaldıkça ve seviye arttıkça pahalanır; inşaat ve kira seviyeyle artar
+  scale: { plotSold: 2, plotLevel: 0.04, build: 0.035, rent: 0.03 },
   plots: [[61, 4], [73, 4], [85, 4], [97, 4], [61, -10], [73, -10], [85, -10], [97, -10], [61, -24], [73, -24], [85, -24], [97, -24]],
   types: {
     house: { name: t('Müstakil ev'), emoji: '🏠', level: 37, cost: 8000, days: 2, units: 1, rent: 2000, renovation: 800 },
@@ -878,7 +880,7 @@ export const FINANCE = {
   investLicense: { level: 66, price: 60000 },  // yatırım şirketi: hisse alım satımı
   // Borsadaki rakip şirketler. %51 ve üstü hisse = kontrol (etki açılır).
   companies: {
-    ucuzcu: { name: t('Ucuzcu Market Zinciri'), emoji: '🛍️', value: 400000, level: 66, effect: 'customers', amount: 1.1, effectText: t('rakip zincir senin: +%10 müşteri') },
+    ucuzcu: { name: t('Macros Market Zinciri'), emoji: '🏪', value: 400000, level: 66, effect: 'customers', amount: 1.1, effectText: t('rakip zincir senin: +%10 müşteri') },
     otel: { name: t('Anadolu Otelcilik'), emoji: '🏨', value: 600000, level: 66, effect: 'dividend', amount: 2, effectText: t('temettü ×2') },
     tekstil: { name: t('Kasaba Tekstil'), emoji: '🧵', value: 500000, level: 66, effect: 'dividend', amount: 2, effectText: t('temettü ×2') },
     enerji: { name: t('Kuzey Enerji A.Ş.'), emoji: '⚡', value: 900000, level: 74, effect: 'electricity', amount: 0.5, effectText: t('elektrik faturası yarıya iner') },

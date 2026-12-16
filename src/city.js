@@ -54,6 +54,7 @@ export class City {
     if (g.money < amount) return { ok: false, msg: t('Paran yetmiyor') };
     const min = this.minAccept(p);
     p.asks++;
+    g.goals?.event('offer');
     if (amount >= min) {
       g.spend(amount);
       p.owned = true;

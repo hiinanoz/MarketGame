@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Market Krallığı · Plan 2.0 prototipleri</title>
+<link rel="stylesheet" href="./proto.css">
+</head>
+<body>
+<header class="switcher">
+  <b>Plan 2.0 prototipleri</b>
+  <nav>
+    <button data-era="0">0 · Başlangıç</button>
+    <button data-era="1">1 · Esnaf</button>
+    <button data-era="2" class="on">2 · Patron</button>
+    <button data-era="3">3 · Baron</button>
+    <button data-era="4">4 · Miras</button>
+    <button data-era="end">🕯️ Son</button>
+    <button id="scene-btn" title="Bu dönemin açılış sahnesi">▶ Geçiş sahnesi</button>
+  </nav>
+  <small>Sahte verilerle tıklanabilir taslak · oyun koduna bağlı değil</small>
+</header>
+
+<main class="stage">
+  <div class="phone" id="phone">
+
+    <!-- ===== Dönem 0 · Başlangıç hikâyesi ===== -->
+    <section class="era era0" data-screen="0">
+      <div class="o-top"><div class="o-dots" id="o-dots"></div><button class="o-skip" id="o-skip">Atla ›</button></div>
+      <div class="o-body" id="o-body"></div>
+    </section>
+
+    <!-- ===== Dönem 1 ===== -->
+    <section class="era era1" data-screen="1">
+      <div class="e1-top">
+        <div class="money">💵 <b id="e1-money">$1.840</b></div>
+        <div class="e1-day" id="e1-day">Gün 9 · ☀️</div>
+        <div class="e1-lv" id="e1-lv">Sv.12</div>
+      </div>
+      <div class="e1-act" id="e1-act"></div>
+      <div class="e1-viewbar" id="e1-viewbar">
+        <span>Görünüm</span>
+        <button data-view="normal" class="on">3D (bugün)</button>
+        <button data-view="plan">A · Kat planı</button>
+        <button data-view="split">B · Yarım ekran</button>
+        <button data-view="cams">C · Kameralar</button>
+      </div>
+      <div class="e1-stage">
+        <canvas id="e1-cam" width="390" height="300"></canvas>
+        <div class="e1-overlay" id="e1-overlay"></div>
+        <div class="e1-rival" id="e1-rival"></div>
+        <div class="e1-weather" id="e1-weather"></div>
+      </div>
+      <div class="e1-split" id="e1-split"></div>
+      <div class="e1-bubble" id="e1-bubble"></div>
+      <div class="e1-bar" id="e1-bar">
+        <button data-sheet="veresiye">📒<span>Veresiye</span><i id="e1-vbadge"></i></button>
+        <button data-sheet="people">👥<span>Müdavim</span></button>
+        <button data-sheet="rival">🏪<span>Macros</span></button>
+        <button data-sheet="goals">🎯<span>Görev</span><i id="e1-gbadge"></i></button>
+        <button data-sheet="staff">👷<span>Kadro</span></button>
+        <button data-sheet="story">📜<span>Hikâye</span></button>
+      </div>
+      <div class="e1-next"><button class="btn primary" id="e1-nextday">Günü bitir › Sonraki gün</button></div>
+      <div class="e1-sheet hidden" id="e1-sheet"><div class="e1-sheet-in"><button class="e1-close" id="e1-close">✕</button><div id="e1-sheet-body"></div></div></div>
+      <div class="e1-card hidden" id="e1-card"></div>
+      <div class="e1-scene hidden" id="e1-scene"></div>
+    </section>
+
+    <!-- ===== Dönem 2 · Patron telefonu ===== -->
+    <section class="era era2" data-screen="2">
+      <div class="topbar">
+        <div class="money">💵 <b id="e2-money">$1.24M</b></div>
+        <div class="clock">Gün 214 · <b id="e2-clock">14:20</b></div>
+        <button class="chip">⏩ 1×</button>
+        <button class="chip gem">⏭️ 💎8</button>
+      </div>
+      <div class="meters" id="e2-meters"></div>
+
+      <div class="scroll">
+        <div class="tabpage on" data-tab="today">
+          <div class="live">
+            <div class="live-head">
+              <span id="live-title">📹 Kamera 1 · Merkez market</span>
+              <span class="live-dot">● CANLI</span>
+            </div>
+            <canvas id="cam" width="680" height="300"></canvas>
+            <div class="live-foot">
+              <div class="seg" id="live-seg"><button class="on" data-live="cam">📹 Kamera</button><button data-live="chart">📈 Ciro</button></div>
+              <span id="live-stat">23 müşteri · kuyruk 4</span>
+              <button class="link">Markete git ›</button>
+            </div>
+          </div>
+
+          <h3 class="sec">📥 Bugün <small id="e2-left">3 karar bekliyor</small></h3>
+          <div id="feed"></div>
+        </div>
+
+        <div class="tabpage" data-tab="biz">
+          <h3 class="sec">🏢 İşletmeler <small>günlük toplam +$84K</small></h3>
+          <div id="bizlist"></div>
+        </div>
+
+        <div class="tabpage" data-tab="club">
+          <div id="club2"></div>
+        </div>
+
+        <div class="tabpage" data-tab="pol">
+          <div id="pol2"></div>
+        </div>
+
+        <div class="tabpage" data-tab="life">
+          <h3 class="sec">👤 Hayatım</h3>
+          <div id="people"></div>
+          <h3 class="sec">✨ Aktiviteler</h3>
+          <div class="grid2" id="acts"></div>
+        </div>
+      </div>
+
+      <nav class="bottom">
+        <button class="on" data-go="today">📥<span>Bugün</span><i class="badge">3</i></button>
+        <button data-go="biz">🏢<span>İşletmeler</span></button>
+        <button data-go="club">⚽<span>Kulüp</span></button>
+        <button data-go="pol">🗳️<span>Siyaset</span></button>
+        <button data-go="life">👤<span>Hayatım</span></button>
+      </nav>
+    </section>
+
+    <!-- ===== Dönem 3 · Finans terminali ===== -->
+    <section class="era era3" data-screen="3">
+      <div class="t-top">
+        <div><small>Toplam servet</small><b id="t-worth">$48.6M</b><span id="t-day" class="up">▲ %1.8 bugün</span></div>
+        <div class="t-meters" id="e3-meters"></div>
+      </div>
+      <div class="ticker"><div id="ticker"></div></div>
+      <div class="scroll">
+        <div class="tabpage on" data-tab="today3">
+          <h3 class="sec">📥 Bugün <small id="e3-left">4 konu bekliyor</small></h3>
+          <div id="feed3"></div>
+        </div>
+        <div class="tabpage" data-tab="mkt">
+          <div class="t-chart">
+            <div class="t-chart-head"><b id="t-name">🛒 Macros Market Zinciri</b><span id="t-price">$4,212</span></div>
+            <canvas id="chart" width="680" height="300"></canvas>
+          </div>
+          <div class="trade">
+            <div class="seg wide" id="lev"><span>Kaldıraç</span><button class="on" data-lev="1">1×</button><button data-lev="2">2×</button><button data-lev="5">5×</button><button data-lev="10">10×</button></div>
+            <div class="row"><button class="btn buy" data-trade="long">▲ Yükselişe oyna $1M</button><button class="btn sell" data-trade="short">▼ Düşüşe oyna $1M</button></div>
+            <small id="lev-note">1×: kayıp en fazla yatırdığın kadar.</small>
+          </div>
+          <h3 class="sec">Açık pozisyonlar</h3>
+          <div id="positions"><p class="empty">Henüz pozisyon yok.</p></div>
+          <h3 class="sec">Şirketler</h3>
+          <div id="stocks"></div>
+          <h3 class="sec">🕴️ Güç oyunları <small>hukuki risk artırır</small></h3>
+          <div id="power"></div>
+        </div>
+        <div class="tabpage" data-tab="city">
+          <h3 class="sec">🏛️ Siyaset</h3>
+          <div class="pcard">
+            <h4>Belediye Başkanı · 2. dönem</h4>
+            <p>Görev süresinin bitmesine 9 gün. Halk desteği %58 · Meclis çoğunluğu senin partinde.</p>
+            <div class="poll3"><div style="width:58%">Sen %58</div><div style="width:30%">Muhalefet %30</div><div style="width:12%"></div></div>
+          </div>
+          <div id="city-pol"></div>
+          <h3 class="sec">⚽ Kulüp</h3>
+          <div class="pcard">
+            <h4>Kasaba Spor · Kulüp başkanısın</h4>
+            <p>Ligde 2.'yiz, şampiyonluğa 3 puan. Taraftar sevgisi %74 · Kulüp borcu $6M.</p>
+          </div>
+          <div id="city-club"></div>
+          <h3 class="sec">🏢 Holding özeti</h3>
+          <div id="city-biz"></div>
+        </div>
+        <div class="tabpage" data-tab="soc">
+          <h3 class="sec">🥂 Sosyete</h3>
+          <div id="society"></div>
+        </div>
+        <div class="tabpage" data-tab="life3">
+          <h3 class="sec">👤 Hayatım</h3>
+          <div id="people3"></div>
+          <h3 class="sec">🩺 Sağlık</h3>
+          <div id="health3"></div>
+        </div>
+      </div>
+      <nav class="bottom">
+        <button class="on" data-go="today3">📥<span>Bugün</span><i class="badge" id="e3-badge">4</i></button>
+        <button data-go="mkt">📈<span>Piyasa</span></button>
+        <button data-go="city">🏛️<span>Şehir</span></button>
+        <button data-go="soc">🥂<span>Sosyete</span></button>
+        <button data-go="life3">👤<span>Hayatım</span></button>
+      </nav>
+    </section>
+
+    <!-- ===== Dönem 4 · Hayat günlüğü ===== -->
+    <section class="era era4" data-screen="4">
+      <div class="j-top">
+        <div class="j-title"><small>Hayat günlüğü</small><b>Sv.91 · Gün 1.402</b></div>
+        <div class="j-meters" id="e4-meters"></div>
+      </div>
+      <div class="scroll">
+        <div class="tabpage on" data-tab="journal">
+          <div id="journal"></div>
+          <h3 class="sec">🖋️ Mirasın kime kalacak?</h3>
+          <div class="heirs" id="heirs"></div>
+          <h3 class="sec">📜 Hayatının bölümleri</h3>
+          <ol class="chapters">
+            <li><b>Esnaf</b> · Sv.1–40 <small>Tek kasadan 4 salonlu markete. 12.400 müşteri.</small></li>
+            <li><b>Patron</b> · Sv.40–66 <small>Holding, 2 dönem belediye başkanlığı, Elif ile evlilik.</small></li>
+            <li><b>Baron</b> · Sv.66–85 <small>Macros devralındı. Bir teminat çağrısı, 3 yat partisi.</small></li>
+            <li class="now"><b>Miras</b> · Sv.85– <small>Şimdi yazılıyor…</small></li>
+          </ol>
+        </div>
+      </div>
+      <nav class="bottom">
+        <button class="on">📖<span>Günlük</span></button>
+        <button>👪<span>Aile</span></button>
+        <button>🏛️<span>Vakıf</span></button>
+        <button>🩺<span>Sağlık</span></button>
+        <button>🖼️<span>Anılar</span></button>
+      </nav>
+    </section>
+
+    <!-- ===== Son · Anma ===== -->
+    <section class="era eraend" data-screen="end">
+      <div class="scroll">
+        <div class="candle">🕯️</div>
+        <div class="end-head">
+          <small id="end-name">Ahmet Yılmaz · 1 gün – 1.468. gün</small>
+          <div class="end-emoji" id="end-emoji">🕊️</div>
+          <h2 id="end-title">Kasabanın Velinimeti</h2>
+          <p class="epitaph" id="end-epitaph"></p>
+        </div>
+        <div class="paper">
+          <small>KASABA GAZETESİ · SON BASKI</small>
+          <b id="end-headline"></b>
+        </div>
+        <div class="end-facts" id="end-facts"></div>
+        <h3 class="sec">Hayat puanların <small>kaydır, sonuç değişsin</small></h3>
+        <div id="sliders"></div>
+        <h3 class="sec">7 anma sonucu + erken veda <small>sağlık çok düşük ve parti yüksekse ⚡</small></h3>
+        <div class="endings" id="endings"></div>
+      </div>
+    </section>
+
+    <!-- Dönem geçiş sahnesi -->
+    <div class="unlock hidden" id="unlock">
+      <div class="unlock-card">
+        <div class="unlock-emoji" id="u-emoji">🏢</div>
+        <small id="u-kicker">YENİ DÖNEM</small>
+        <h2 id="u-title">Patron</h2>
+        <p id="u-text"></p>
+        <ul id="u-list"></ul>
+        <button class="btn primary" id="u-ok">Başla</button>
+      </div>
+    </div>
+    <div class="toast hidden" id="toast"></div>
+  </div>
+</main>
+<script type="module" src="./proto.js"></script>
+<script type="module" src="./origin.js"></script>
+<script type="module" src="./patron.js"></script>
+<script type="module" src="./esnaf.js"></script>
+</body>
+</html>

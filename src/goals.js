@@ -1,4 +1,7 @@
-import { PRODUCTS, GOALS, DAY, BANK, PREMIUM } from './config.js';
+import { PRODUCTS, GOALS, DAY, BANK, PREMIUM, HOUSING, CITY } from './config.js';
+
+// Dönemler (Plan 2.0): 1 Esnaf <40, 2 Patron <66, 3 Baron <85, 4 Miras
+export const eraOf = (level) => (level < 40 ? 1 : level < 66 ? 2 : level < 85 ? 3 : 4);
 import { t, num } from './i18n.js';
 import { formatMoney } from './hud.js';
 import { confettiBurst } from './celebrate.js';
@@ -49,23 +52,45 @@ export class Goals {
     this.bonusDone = false;
     const products = [...new Set(g.shelves.filter((s) => !s.id.startsWith('campaign')).map((s) => s.product))];
     const avgRev = Math.max(150, ...(g.bank.history ?? [0]));
-    const pool = [
+    // Market görevleri (Dönem 1'in tamamı; sonraki dönemlerde genel müdür yoksa en fazla bir tane)
+    const market = [
       { type: 'customers', target: Math.round(20 + L * 5) },
       { type: 'revenue', target: Math.round(avgRev * 0.7 / 10) * 10 },
-      { type: 'cash', target: 4 + Math.floor(L / 10) },
-      { type: 'buy', target: 1 },
     ];
-    if (products.length) {
-      const p = products[Math.floor(Math.random() * products.length)];
-      pool.push({ type: 'sell', product: p, target: Math.round(8 + L * 1.5) });
+    const era = eraOf(L);
+    if (era === 1) {
+      market.push({ type: 'cash', target: 4 + Math.floor(L / 10) }, { type: 'buy', target: 1 }, { type: 'stock', target: Math.round(12 + L) });
+      if (products.length) {
+        const p = products[Math.floor(Math.random() * products.length)];
+        market.push({ type: 'sell', product: p, target: Math.round(8 + L * 1.5) });
+      }
+      if (L >= 2) market.push({ type: 'rating', target: 45 });
     }
-    if (L <= 40) pool.push({ type: 'stock', target: Math.round(12 + L) });
-    if (g.campaign.unlocked) pool.push({ type: 'campaign', target: 1 });
-    if (g.online?.operating) pool.push({ type: 'online', target: 10 + Math.floor(L / 5) });
-    if (L >= 2) pool.push({ type: 'rating', target: 45 });
-    // Rastgele 3 farklı tür
+    if (g.campaign.unlocked && !g.gm?.active) market.push({ type: 'campaign', target: 1 });
+    if (g.online?.operating && !g.gm?.active) market.push({ type: 'online', target: 10 + Math.floor(L / 5) });
+    // Patronluk görevleri: işletmeler, ajanda, şehir, borsa, banka, şehir mülkleri
+    const boss = [];
+    if (era >= 2) {
+      boss.push({ type: 'decide', target: era >= 3 ? 3 : 2 });
+      if (g.holding?.owned.some((b) => b.nextModule?.())) boss.push({ type: 'expand', target: 1 });
+      if (L > HOUSING.fromLevel) boss.push({ type: 'build', target: 1 });
+      if (g.cityMode) boss.push({ type: 'venue', target: 1 });
+      if (g.finance?.invest) boss.push({ type: 'stockbuy', target: 1 });
+      if (g.finance?.bank) boss.push({ type: 'capital', target: 1 });
+      if (L >= CITY.fromLevel) boss.push({ type: 'offer', target: 1 });
+    }
+    const take = (list) => list.splice(Math.floor(Math.random() * list.length), 1)[0];
     const picked = [];
-    while (picked.length < 3 && pool.length) picked.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]);
+    if (era === 1) {
+      while (picked.length < 3 && market.length) picked.push(take(market));
+    } else {
+      // Genel müdür varken market görevi hiç çıkmaz
+      if (!g.gm?.active && market.length && Math.random() < 0.6) picked.push(take(market));
+      while (picked.length < 3 && boss.length) picked.push(take(boss));
+      while (picked.length < 3 && market.length && !g.gm?.active) picked.push(take(market));
+      // Yedek: holding cirosu (genel müdürün cirosu da sayılır)
+      if (picked.length < 3 && !picked.some((q) => q.type === 'revenue')) picked.push({ type: 'revenue', target: Math.round(avgRev * 0.7 / 10) * 10 });
+    }
     this.quests = picked.map((q, i) => ({
       ...q,
       id: `${day}-${i}`,
@@ -264,10 +289,17 @@ export function questText(q) {
     case 'campaign': return t('Yarın için kampanya hazırla');
     case 'online': return t('{n} online sipariş teslim et', { n: q.target });
     case 'rating': return t('Memnuniyeti 4.5 yıldıza çıkar');
+    case 'decide': return t('Ajandadan {n} karar ver', { n: q.target });
+    case 'expand': return t('Bir işletmene modül ekle');
+    case 'build': return t('Bir konut inşaatı başlat');
+    case 'venue': return t('Şehirde bir mekâna git');
+    case 'stockbuy': return t('Borsada hisse al');
+    case 'capital': return t('Bankana sermaye koy');
+    case 'offer': return t('Bir şehir mülküne teklif ver');
     default: return q.type;
   }
 }
 
 export function questEmoji(q) {
-  return { customers: '🧑‍🤝‍🧑', revenue: '💵', cash: '💰', buy: '🟩', sell: PRODUCTS[q.product]?.emoji ?? '📦', stock: '📦', campaign: '📢', online: '🌐', rating: '⭐' }[q.type] ?? '🎯';
+  return { customers: '🧑‍🤝‍🧑', revenue: '💵', cash: '💰', buy: '🟩', sell: PRODUCTS[q.product]?.emoji ?? '📦', stock: '📦', campaign: '📢', online: '🌐', rating: '⭐', decide: '🗂️', expand: '🏗️', build: '🏠', venue: '🚗', stockbuy: '📈', capital: '🏦', offer: '🤝' }[q.type] ?? '🎯';
 }

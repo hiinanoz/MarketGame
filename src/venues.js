@@ -268,6 +268,7 @@ export class Venues {
     if (id === 'hq') return g.drive.toPlaza();
     if (id === 'market') return g.drive.exitAt(0);
     this.current = { id, vars };
+    g.goals?.event('venue');
     this.s = this.sceneFor(v.kind);
     this.open = true;
     this.el.classList.remove('hidden');

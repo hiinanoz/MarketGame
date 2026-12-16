@@ -39,7 +39,7 @@ export class Finance {
     return f;
   }
 
-  /** Müşteri çarpanı (Ucuzcu zinciri sende). */
+  /** Müşteri çarpanı (Macros zinciri sende). */
   get customerFactor() {
     return this.effect('customers');
   }
@@ -86,6 +86,7 @@ export class Finance {
     const had = this.controls(id);
     g.spend(cost);
     s.owned += n;
+    g.goals?.event('stockbuy');
     if (!had && this.controls(id)) {
       g.hud.toast(`🏆 ${c.emoji} ${t('{name} artık senin kontrolünde: {effect}', { name: c.name, effect: c.effectText })}`);
       g.gainXp(Math.floor(c.value / 200));
@@ -143,6 +144,7 @@ export class Finance {
       if (n <= 0) return false;
       g.money -= n;
       b.capital += n;
+      g.goals?.event('capital');
     } else {
       const n = Math.min(-amount, b.capital);
       if (n <= 0) return false;

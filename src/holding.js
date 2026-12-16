@@ -267,14 +267,14 @@ export class Holding {
       const plotName = t('Arsa {n}', { n: p.i + 1 });
       if (!p.owned) {
         parts.push(`<div class="biz"><div class="biz-head"><span class="biz-e">📜</span><div><b>${plotName}</b><small>${t('Boş arsa')} · ${HOUSING.plotSize}×${HOUSING.plotSize}</small></div></div>
-          <div class="biz-btns"><button class="primary" data-plot="${p.i}" ${m < HOUSING.plotPrice ? 'disabled' : ''}>${t('Satın al ${n}', { n: formatMoney(HOUSING.plotPrice) })}</button>${go}</div></div>`);
+          <div class="biz-btns"><button class="primary" data-plot="${p.i}" ${m < g.housing.plotPrice ? 'disabled' : ''}>${t('Satın al ${n}', { n: formatMoney(g.housing.plotPrice) })}</button>${go}</div></div>`);
         continue;
       }
       if (!p.type) {
         const opts = Object.entries(HOUSING.types).map(([k, ht]) => {
           if (g.level < ht.level) return `<button disabled>${ht.emoji} ${ht.name}<br><small>🔒 ${lv(ht.level)}</small></button>`;
           const cost = H.costOf(k);
-          return `<button data-build="${p.i}:${k}" ${m < cost || !H.canStartBuild ? 'disabled' : ''}>${ht.emoji} ${ht.name}<br><small>$${formatMoney(cost)} · ${t('{n} gün', { n: Math.ceil(H.buildDays(k)) })} · ${t('{units}×${rent}/hafta', { units: ht.units, rent: formatMoney(ht.rent) })}</small></button>`;
+          return `<button data-build="${p.i}:${k}" ${m < cost || !H.canStartBuild ? 'disabled' : ''}>${ht.emoji} ${ht.name}<br><small>$${formatMoney(cost)} · ${t('{n} gün', { n: Math.ceil(H.buildDays(k)) })} · ${t('{units}×${rent}/hafta', { units: ht.units, rent: formatMoney(H.rentFor(k)) })}</small></button>`;
         }).join('');
         parts.push(`<div class="biz owned"><div class="biz-head"><span class="biz-e">📜</span><div><b>${plotName}</b><small>${t('Ne yapılsın? Ödeme şimdi, inşaat birkaç günde biter.')}${H.canStartBuild ? '' : ` <b>${t('👑 Aynı anda en fazla {n} inşaat (Premium\'da sınırsız)', { n: PREMIUM.builds })}</b>`}</small></div></div>
           <div class="ad-btns">${opts}</div><div class="biz-btns">${go}</div></div>`);

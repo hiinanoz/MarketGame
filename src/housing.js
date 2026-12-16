@@ -86,8 +86,21 @@ export class Housing {
     return HOUSING.types[p.type];
   }
 
+  /** Seviye farkı çarpanı: tür açıldıktan sonraki her seviye için +k. */
+  levelScale(base, k) {
+    return 1 + k * Math.max(0, this.game.level - base);
+  }
+
+  /** Arsa fiyatı: satılan arsa oranı ve seviyeyle artar (ilk arsa $3K, son arsa ~3 katı). */
+  get plotPrice() {
+    const S = HOUSING.scale;
+    const sold = this.plots.filter((p) => p.owned).length;
+    return Math.round(HOUSING.plotPrice * (1 + S.plotSold * sold / this.plots.length) * this.levelScale(HOUSING.fromLevel, S.plotLevel) / 100) * 100;
+  }
+
   costOf(typeId) {
-    return Math.round(HOUSING.types[typeId].cost * (this.company ? HOUSING.company.costFactor : 1));
+    const ty = HOUSING.types[typeId];
+    return Math.round(ty.cost * this.levelScale(ty.level, HOUSING.scale.build) * (this.company ? HOUSING.company.costFactor : 1));
   }
 
   /** Yıkım ücreti (belediyeye): inşaat maliyetinin 1/8'i; belediye başkanıysan 4 kat ucuz. */
@@ -135,8 +148,8 @@ export class Housing {
     let v = 0;
     for (const p of this.plots) {
       if (!p.owned) continue;
-      v += HOUSING.plotPrice;
-      if (p.type) v += HOUSING.types[p.type].cost * p.progress;
+      v += p.paid || HOUSING.plotPrice;
+      if (p.type) v += (p.cost || HOUSING.types[p.type].cost) * p.progress;
     }
     return Math.round(v);
   }
@@ -149,8 +162,14 @@ export class Housing {
     return f;
   }
 
+  /** Bir türün bugünkü daire başı haftalık kirası (okul/klinik/tapu ve seviye dahil). */
+  rentFor(typeId) {
+    const ty = HOUSING.types[typeId];
+    return Math.round(ty.rent * this.rentFactor * this.levelScale(ty.level, HOUSING.scale.rent));
+  }
+
   rentOf(p) {
-    return Math.round(this.type(p).rent * this.rentFactor);
+    return this.rentFor(p.type);
   }
 
   buyAmenity(k) {
@@ -229,10 +248,12 @@ export class Housing {
   buyPlot(i) {
     const g = this.game;
     const p = this.plots[i];
-    if (!this.unlocked || p.owned || (p.zoned && !this.zoneOpen) || g.money < HOUSING.plotPrice) return false;
-    g.spend(HOUSING.plotPrice);
+    const price = this.plotPrice;
+    if (!this.unlocked || p.owned || (p.zoned && !this.zoneOpen) || g.money < price) return false;
+    g.spend(price);
     p.owned = true;
-    g.gainXp(Math.floor(HOUSING.plotPrice / XP_PER_PURCHASE));
+    p.paid = price;
+    g.gainXp(Math.floor(price / XP_PER_PURCHASE));
     g.hud.toast(`📜 ${t('Arsa {n} senin — ev tipini seç', { n: i + 1 })}`);
     g.audio.play('unlock');
     this.rebuild(p);
@@ -253,10 +274,12 @@ export class Housing {
     }
     g.spend(cost);
     p.type = typeId;
+    p.cost = cost;
     p.progress = 0;
     p.units = Array.from({ length: ty.units }, () => ({ state: 'empty', t: 0 }));
     g.gainXp(Math.floor(cost / XP_PER_PURCHASE));
     g.hud.toast(`🏗️ ${t('{name} inşaatı başladı (~{n} gün)', { name: ty.name, n: Math.ceil(this.buildDays(typeId)) })}`);
+    g.goals?.event('build');
     g.audio.play('unlock');
     this.rebuild(p);
     g.save();
@@ -495,7 +518,7 @@ export class Housing {
   }
 
   labelText(p) {
-    if (!p.owned) return this.game.level < HOUSING.fromLevel ? `🔒 ${t('Sv.{n}', { n: HOUSING.fromLevel })}` : `📜 $${formatMoney(HOUSING.plotPrice)}`;
+    if (!p.owned) return this.game.level < HOUSING.fromLevel ? `🔒 ${t('Sv.{n}', { n: HOUSING.fromLevel })}` : `📜 $${formatMoney(this.plotPrice)}`;
     if (!p.type) return `📜 ${t('Arsa {n}', { n: p.i + 1 })}`;
     const ty = this.type(p);
     if (!p.built) return `${ty.emoji} 🏗️ %${Math.floor(p.progress * 100)}`;
@@ -506,7 +529,7 @@ export class Housing {
   serialize() {
     return {
       company: this.company, accountant: this.accountant, amenities: this.amenities, deed: this.deed,
-      plots: this.plots.map((p) => ({ owned: p.owned, type: p.type, progress: p.progress, built: p.built, agent: p.agent, units: p.units, accrued: p.accrued, name: p.name })),
+      plots: this.plots.map((p) => ({ owned: p.owned, type: p.type, progress: p.progress, built: p.built, agent: p.agent, units: p.units, accrued: p.accrued, name: p.name, paid: p.paid ?? 0, cost: p.cost ?? 0 })),
     };
   }
 
@@ -520,7 +543,7 @@ export class Housing {
     (d.plots ?? []).forEach((s, i) => {
       const p = this.plots[i];
       if (!p || !s) return;
-      Object.assign(p, { owned: !!s.owned, type: s.type ?? null, progress: s.progress ?? 0, built: !!s.built, agent: !!s.agent, units: s.units ?? [], accrued: s.accrued ?? 0, name: s.name ?? '' });
+      Object.assign(p, { owned: !!s.owned, type: s.type ?? null, progress: s.progress ?? 0, built: !!s.built, agent: !!s.agent, units: s.units ?? [], accrued: s.accrued ?? 0, name: s.name ?? '', paid: s.paid ?? 0, cost: s.cost ?? 0 });
       this.rebuild(p);
     });
   }

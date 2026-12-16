@@ -262,6 +262,7 @@ export class Business {
     this.rebuild();
     g.gainXp(Math.floor(m.cost / XP_PER_PURCHASE));
     g.hud.toast(`🏗️ ${t('{name}: {n}. modül eklendi', { name: this.name, n: this.modules })}`);
+    g.goals?.event('expand');
     g.audio.play('unlock');
     g.save();
     return true;

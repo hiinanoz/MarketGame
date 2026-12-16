@@ -242,6 +242,7 @@ export class Events {
         entry.step = next;
       } else {
         this.active.splice(this.active.indexOf(entry), 1);
+        if (!auto) g.goals?.event('decide');
         const text = `${card.emoji} ${t(card.title, entry.vars)} → ${entry.labels.join(' → ')}${auto ? ` (${t('süre doldu')})` : ''}${entry.sum.length ? ` · ${entry.sum.join(' · ')}` : ''}`;
         this.addLog(text);
         if (!this.panelOpen()) g.hud.toast(text);
