@@ -119,6 +119,7 @@
         <div class="row vol-row"><label><input id="opt-music" type="checkbox" checked /> Müzik</label><input id="opt-music-vol" type="range" min="0" max="100" step="5" aria-label="Müzik ses seviyesi" /></div>
         <label class="row"><span>Müzik oyuna göre değişsin<small class="opt-sub" id="opt-mood">sabah sakin, yoğun saatte hızlı, akşam caz, gece lo-fi</small></span><input id="opt-music-adaptive" type="checkbox" checked /></label>
         <div class="row"><span>Oyun hızı</span><span class="seg" id="opt-speed"><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></span></div>
+        <label class="row"><span>Bölüm kartları (Sv.30+)<small class="opt-sub">altta salon kartları ve 📹 kameralar</small></span><input id="opt-rooms" type="checkbox" checked /></label>
         <div class="row"><span>Görüş açısı</span><span class="seg" id="opt-cam"><button data-v="steep">Dik</button><button data-v="normal">Normal</button><button data-v="low">Yatay</button></span></div>
         <div class="row"><span>Grafik</span><span class="seg" id="opt-gfx"><button data-v="high">Yüksek</button><button data-v="balanced">Dengeli</button><button data-v="battery">Pil</button></span></div>
         <label class="row"><span>Dil · Language</span><select id="opt-lang" class="opt-select"></select></label>
@@ -191,6 +192,8 @@
       </div>
     </div>
 
+    <div id="rooms-bar"></div>
+    <div id="rooms-cams" class="overlay hidden"></div>
     <div id="esnaf" class="overlay hidden"></div>
     <div id="esnaf-card" class="hidden"></div>
     <div id="esnaf-scene" class="overlay hidden"></div>

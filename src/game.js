@@ -22,6 +22,7 @@ import { Customer, Cashier, Stocker, Cleaner, Manager, Guard, Advertiser, Valet 
 import { MANAGER, zoneOf, SALE_DAY, CAMPAIGN_PROMO, PREMIUM, GFX, GM } from './config.js';
 import { OriginStory, originFx } from './origin.js';
 import { Esnaf } from './esnaf.js';
+import { RoomsView } from './rooms.js';
 import { Rating, DirtSystem } from './upkeep.js';
 import { Traffic } from './traffic.js';
 import { Supply, Producer } from './production.js';
@@ -94,7 +95,7 @@ export class Game {
     this.fx = new Fx(this.scene);
     this.audio = new Audio();
     // Ayarlar (cihazda saklanır): ses, müzik, 2× hız, menüde arka planda devam
-    this.options = { sound: true, music: true, speed: 1, cam: 'normal', background: false, sfxVol: 0.8, musicVol: 0.6, musicAdaptive: true, gfx: 'balanced' };
+    this.options = { sound: true, music: true, speed: 1, cam: 'normal', background: false, sfxVol: 0.8, musicVol: 0.6, musicAdaptive: true, gfx: 'balanced', roomsView: true };
     try { Object.assign(this.options, JSON.parse(localStorage.getItem('marketgame-options') || '{}')); } catch { /* yok */ }
     if (this.options.fast) this.options.speed = 2; // eski ayar (aç/kapa 2×)
     // Premium: şimdilik test anahtarı (App Store satın alımı gelince platform.entitlement)
@@ -159,6 +160,7 @@ export class Game {
     this.events = new Events(this);
     this.club = new Club(this);
     this.esnaf = new Esnaf(this);
+    this.roomsView = new RoomsView(this);
     this.legal = new Legal(this);
     this.ceoDesk = new CeoDesk(this);
     this.relations = new Relations(this);
@@ -987,6 +989,7 @@ export class Game {
     if (this.cityMode && !this.plaza.introDone && !this.simulating && !this.paused && !this.viewMode && this.day.phase === 'open') this.ceoDesk.show();
     this.club.update(dt);
     this.esnaf.update();
+    this.roomsView.update(dt);
     this.legal.update();
     this.timers.goals = (this.timers.goals ?? 0) - dt;
     if (this.timers.goals <= 0) {
@@ -1314,7 +1317,7 @@ export class Game {
       this.camera.clearViewOffset();
     }
     // Kutlamada kamera kutlama alanına (market ortası) döner
-    const look = this.party.active && this.party.focus ? this.party.focus : p;
+    const look = this.party.active && this.party.focus ? this.party.focus : this.roomsView?.target ?? p;
     this.cameraTarget.lerp(look, Math.min(1, dt * (look === p ? 6 : 3)));
     // Zum: yumuşak geçiş; uzaklaşınca sis ve gölge alanı da büyür
     const zt = this.zoomTarget ?? 1;

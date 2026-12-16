@@ -978,3 +978,6 @@ export const ESNAF = {
   requestNeed: 3,
   cardCooldown: 20,     // aynı karar en erken kaç gün sonra
 };
+
+// Sv.30–40 bölüm görünümü (src/rooms.js): bölüm kartları + güvenlik kameraları
+export const ROOMS_VIEW = { fromLevel: 30, longQueue: 4, camFps: 6 };

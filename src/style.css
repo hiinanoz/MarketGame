@@ -934,3 +934,26 @@ body.in-plaza #holding, body.in-plaza #politics, body.in-plaza #club { z-index: 
 .es-paper ul { padding-left: 2px; list-style: none; font: 14px/1.5 system-ui, sans-serif; }
 .es-paper button { width: 100%; font: 800 15px system-ui, sans-serif; background: #2b2418; color: #fff; border: 0; border-radius: 12px; padding: 13px; }
 body.in-ceo #esnaf-btn, body.in-plaza #esnaf-btn { display: none; }
+
+/* Sv.30–40 bölüm görünümü: B kartlar, C kameralar */
+#rooms-bar { display: none; }
+body.rooms-on #rooms-bar { display: flex; position: fixed; z-index: 20; left: 8px; right: 8px; bottom: calc(env(safe-area-inset-bottom, 0px) + 8px); gap: 6px; overflow-x: auto; justify-content: center; pointer-events: auto; }
+body.rooms-on.in-ceo #rooms-bar, body.rooms-on.in-plaza #rooms-bar { display: none; }
+#rooms-bar button { flex: 0 0 auto; border: 0; border-radius: 12px; background: rgba(255,255,255,0.92); box-shadow: 0 2px 8px rgba(0,0,0,0.18); color: #2b2418; }
+.rb-cam { font-size: 20px; padding: 6px 10px; }
+.rb-card { display: flex; flex-direction: column; align-items: flex-start; padding: 6px 10px; min-width: 96px; }
+.rb-card b { font-size: 12.5px; white-space: nowrap; }
+.rb-card small { font-size: 11px; opacity: 0.72; white-space: nowrap; }
+.rb-card.bad { background: #ffe3e0 !important; }
+.rb-card.on { box-shadow: inset 0 0 0 2px #2f7be5, 0 2px 8px rgba(0,0,0,0.18) !important; }
+#rooms-cams { z-index: 46; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgba(8, 12, 10, 0.82); padding: 16px; }
+#rooms-cams.hidden { display: none; }
+.rc-head { display: flex; justify-content: space-between; align-items: center; width: min(560px, 100%); color: #d7f5dc; font-family: ui-monospace, Menlo, monospace; margin-bottom: 8px; }
+.rc-head button { background: none; border: 0; color: inherit; font-size: 18px; }
+.rc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; width: min(560px, 100%); }
+.rc-box { position: relative; padding: 0; border: 2px solid #3d4d41; border-radius: 6px; background: #111; overflow: hidden; }
+.rc-box canvas { display: block; width: 100%; height: auto; }
+.rc-box span { position: absolute; left: 6px; bottom: 4px; color: #d7f5dc; font: 700 11px ui-monospace, Menlo, monospace; text-shadow: 0 1px 2px #000; }
+.rc-box i { position: absolute; right: 6px; top: 4px; color: #ff5d5d; font: 700 10px ui-monospace, Menlo, monospace; font-style: normal; animation: rc-blink 1.2s steps(2) infinite; }
+@keyframes rc-blink { 50% { opacity: 0; } }
+.rc-note { color: #b9d6bd; font: 12px system-ui, sans-serif; margin-top: 8px; }

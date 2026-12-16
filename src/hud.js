@@ -47,6 +47,7 @@ export class Hud {
     bind('opt-sound', 'sound', (on) => { game.audio.enabled = on; });
     bind('opt-music', 'music', (on) => game.music.setEnabled(on));
     bind('opt-bg', 'background');
+    bind('opt-rooms', 'roomsView');
     bind('opt-music-adaptive', 'musicAdaptive', (on) => { game.music.adaptive = on; game.music.react(game); });
     // Ses seviyeleri (0–100 kaydırıcı)
     const vol = (id, key, apply) => {
