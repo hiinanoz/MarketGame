@@ -626,7 +626,7 @@ export const CARDS = [
     ],
   },
   {
-    id: 'club_derby', emoji: '🔥', need: 'club', def: 2,
+    id: 'club_derby', emoji: '🔥', need: 'club', def: 2, clubVote: { plan: 2, alt: 1 },
     title: t('Derbi öncesi taraftarlar gergin'),
     text: t('İki taraftar grubu aynı çay ocağında. Çaycı istifa etmeyi düşünüyor.'),
     choices: [
@@ -636,7 +636,7 @@ export const CARDS = [
     ],
   },
   {
-    id: 'club_youth', emoji: '🌟', need: 'club', def: 1,
+    id: 'club_youth', emoji: '🌟', need: 'club', def: 1, clubVote: { plan: 1, alt: 0 },
     title: t('Altyapıdan bir yetenek parlıyor'),
     text: t('16 yaşında, topla dans ediyor. Annesi her antrenmana börek getiriyor.'),
     choices: [
@@ -683,7 +683,7 @@ export const CARDS = [
         text: t('Devre arasında kulüp yöneticileri yanına oturdu: "Kulübün size ihtiyacı var."'),
         choices: [
           { label: t('Forma sponsoru ol'), when: (g) => !g.club?.sponsor, do: (g) => { g.club.sponsor = true; return t('Formada artık senin logon var'); } },
-          { label: t('Altyapıya $20K'), cost: 20000, do: (g, E) => { E.cash(-20000); E.fans(3); E.later('youth_talent', 6); } },
+          { label: t('Altyapıya $20K'), cost: 20000, do: (g, E) => { E.cash(-20000); E.clubCash(20000); g.club.donated += 20000; E.fans(3); E.later('youth_talent', 6); return t('Bağış kulüp kasasına girdi; nasıl harcanacağına yönetim karar verir'); } },
           { label: t('Stadyum tabelası ($8K)'), cost: 8000, do: (g, E) => { E.cash(-8000); E.customers(10, 4); } },
           { label: t('Nazikçe reddet'), do: (g, E) => { E.rel('club', -5); } },
         ],
@@ -691,12 +691,12 @@ export const CARDS = [
     },
   },
   {
-    id: 'youth_talent', emoji: '🌟', followup: true, mandatory: true, def: 0, need: 'holding',
+    id: 'youth_talent', emoji: '🌟', followup: true, mandatory: true, def: 0, need: 'holding', clubVote: { plan: 0, alt: 1 },
     title: t('Altyapıdan yetenek çıktı'),
     text: t('Altyapıya yaptığın yatırım meyvesini verdi: 17 yaşında bir golcü herkesin ağzında.'),
     choices: [
       { label: t('Takımda tut'), do: (g, E) => { g.club.strength = Math.min(90, g.club.strength + 5); E.fans(4); } },
-      { label: t('Büyük kulübe sat'), do: (g, E) => { E.cash(15000); E.fans(-5); } },
+      { label: t('Büyük kulübe sat'), do: (g, E) => { E.clubCash(15000); E.fans(-5); } },
     ],
   },
   {

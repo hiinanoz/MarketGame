@@ -239,6 +239,7 @@ export class Plaza {
   /** Şehir moduna ilk geçiş: sekreter kendini tanıtır. */
   intro() {
     this.introDone = true;
+    this.justMoved = true;
     this.openSheet('secretary');
     this.game.save();
   }
@@ -344,6 +345,7 @@ export class Plaza {
   }
 
   closeSheet() {
+    if (this.panel === 'secretary') this.justMoved = false;
     this.panel = null;
     this.sheet.classList.add('hidden');
   }
@@ -371,10 +373,11 @@ export class Plaza {
 
   secretaryHtml() {
     const g = this.game;
+    const moved = this.justMoved ? `<div class="move-note"><b>🏢 ${t('Ofisin yeni binaya taşındı')}</b><small>${t('Artık esnaf işleriyle uğraşmayacaksın: market müdürlerine emanet. Sen holdingi bu masadan, şehirdeki görüşmelerden ve panellerden yöneteceksin.')}</small></div>` : '';
     if (!this.sec) {
       const S = SECRETARY;
       const prem = !g.premium;
-      return `<p>${t('Merhaba! Ben Selin. Holdingin artık bir merkez ofisi var; günün ajandasını, randevuları ve şehirdeki dostlarını ben takip edebilirim.')}</p>
+      return `${moved}<p>${t('Merhaba! Ben Selin. Holdingin artık bir merkez ofisi var; günün ajandasını, randevuları ve şehirdeki dostlarını ben takip edebilirim.')}</p>
         <div class="acc-tier"><b>☎️ ${t('Sekreter')} · ${t('maaş ${n}/gün', { n: S.std.wage })}</b><small>${t('Sabah ajandayı getirir, etkinlik saatlerini hatırlatır, haberleri {n} gün önceden duyurur.', { n: S.std.notice })}</small>
           <button data-hire="std" ${g.money < S.std.wage ? 'disabled' : ''}><span>${t('İşe al')}</span></button></div>
         <div class="acc-tier"><b>🎓 ${t('Tecrübeli asistan')} · ${t('maaş ${n}/gün', { n: S.expert.wage })}</b><small>${t('Haberleri {n} gün önceden duyurur, çiçek ve tebrik gibi ufak işleri kendisi yapar (ilişkiler kendiliğinden ısınır).', { n: S.expert.notice })}</small>
@@ -389,7 +392,7 @@ export class Plaza {
     }).join('');
     const brief = g.day.phase !== 'open' ? t('İyi akşamlar! Yarın sabah 08:00\'de ajandayı getireceğim.')
       : items ? t('Günaydın! Bugünkü programınız:') : t('Bugün başka randevunuz yok.');
-    return `<div class="sec-brief"><span class="sec-face">👩‍💼</span><div><b>${s.name}</b><small>${s.tier === 'expert' ? t('Tecrübeli asistan') : t('Sekreter')} · ${t('maaş ${n}/gün', { n: s.wage })}</small></div></div>
+    return `${moved}<div class="sec-brief"><span class="sec-face">👩‍💼</span><div><b>${s.name}</b><small>${s.tier === 'expert' ? t('Tecrübeli asistan') : t('Sekreter')} · ${t('maaş ${n}/gün', { n: s.wage })}</small></div></div>
       <p>${brief}</p>${items ? `<ul class="sec-list">${items}</ul>` : ''}
       <h4>📇 ${t('Rehber (ilişkiler)')}</h4>${g.relations.html()}
       <p class="note">${t('İlişkiler kararlarınla değişir; iyi ilişki teklifleri ve başarı şansını artırır. Banka müdürüyle iyi ilişki kredi faizini düşürür.')}</p>
@@ -502,7 +505,7 @@ export class Plaza {
 
   /** Şehre çık: makam aracı plazanın önünde. */
   goCity() {
-    this.game.drive.start();
+    this.game.city2d.show();
   }
 
   serialize() {

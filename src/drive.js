@@ -116,6 +116,8 @@ export class Drive {
   }
 
   toPlaza() {
+    this.game.city2d?.hide();
+    if (this.game.city2d) this.game.city2d.inVenue = false;
     this.end();
     this.game.ceoDesk.show();
   }
@@ -126,8 +128,8 @@ export class Drive {
     const pt = this.stopPoint(venue, vars);
     if (!pt) return;
     g.fastForward(CHAUFFEUR_HOURS, `🚗 ${t('Şoför yolda')}`, () => {
-      this.start(pt[0], pt[1]);
-      g.venues.enter(venue, vars);
+      g.plaza.hide();
+      g.city2d.travel(venue, vars);
     });
   }
 

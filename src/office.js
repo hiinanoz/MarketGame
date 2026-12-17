@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { t, num } from './i18n.js';
 import { prop } from './assets.js';
-import { OFFICE, PRODUCTS, SPECIALS, specialsAt, CAMPAIGN, RENT, AD_TYPES, ACCOUNTANT_TIERS, SALE_DAY, CAMPAIGN_PROMO, GM, BANK, FINANCE } from './config.js';
+import { OFFICE, PRODUCTS, SPECIALS, specialsAt, CAMPAIGN, RENT, AD_TYPES, ACCOUNTANT_TIERS, SALE_DAY, CAMPAIGN_PROMO, CAMPAIGN_TYPES, GM, BANK, FINANCE } from './config.js';
 
 // Günlük oranı yüzde olarak yaz (0.003 → 0,3)
 const pct = (r) => num(Math.round(r * 10000) / 100);
@@ -391,7 +391,8 @@ class OfficePanel {
     for (const sch of c.scheduled) {
       const info = PRODUCTS[sch.product];
       const who = sch.by === 'accountant' ? ` (${t('muhasebeci')})` : '';
-      parts.push(`<div class="camp-plan"><span>${info.emoji} <b>${info.name}</b> · ${t('{n} kasa', { n: sch.qty })}${sch.staff ? ' · 👥' : ''}${who}</span>
+      const ty = CAMPAIGN_TYPES[sch.type ?? 'classic'];
+      parts.push(`<div class="camp-plan"><span>${ty.e} ${info.emoji} <b>${info.name}</b> · ${t('{n} kasa', { n: sch.qty })}${sch.staff ? ' · 👥' : ''}${who}</span>
         <button data-cancel="${sch.product}">${t('İptal (${n} iade)', { n: formatMoney(sch.paid ?? 0) })}</button></div>`);
     }
     if (c.slotsFree <= 0) {
@@ -408,16 +409,27 @@ class OfficePanel {
         <span class="e">${p.emoji}</span><span>${p.name}</span><small>$${p.cost} → $${p.price}${last ? ` · ${t('son: {sold}/{qty}', { sold: last.sold, qty: last.qty })}` : ''}</small></button>`;
     }).join('');
     this.campaignStaff ??= false;
-    const total = c.costFor(this.campaignPick, this.campaignQty, this.campaignStaff);
+    const types = c.typesAt();
+    if (!types.includes(this.campaignType)) this.campaignType = 'classic';
+    const nextType = Object.keys(CAMPAIGN_TYPES).find((k) => CAMPAIGN_TYPES[k].level > this.game.level);
+    const typeCards = types.map((k) => {
+      const ty = CAMPAIGN_TYPES[k];
+      return `<button class="camp-type ${k === this.campaignType ? 'active' : ''}" data-ctype="${k}"><span class="e">${ty.e}</span><b>${ty.name}</b><small>${ty.desc}</small></button>`;
+    }).join('') + (nextType ? `<div class="camp-type locked"><span class="e">🔒</span><b>${CAMPAIGN_TYPES[nextType].name}</b><small>${t('Sv.{n}', { n: CAMPAIGN_TYPES[nextType].level })}</small></div>` : '');
+    const nextProd = SPECIALS.filter((k) => !options.includes(k) && !c.isScheduled(k)).sort((a, b) => (PRODUCTS[a].level ?? 0) - (PRODUCTS[b].level ?? 0))[0];
+    const total = c.costFor(this.campaignPick, this.campaignQty, this.campaignStaff, this.campaignType);
     parts.push(`
       <p class="note">${t('Yarın için özel ürün ve stok seç ({used}/{max}{prem}). Her kampanyada <b>{min}–{maxExtra}</b> ek müşteri gelir, %{pct}\'si başka ürün de alır. Kalan stok gün sonunda zarar yazılır.', { used: c.scheduled.length, max: c.maxCampaigns, prem: this.game.premium ? '' : ' · 👑 Premium: 3', min: CAMPAIGN.extraMin, maxExtra: CAMPAIGN.extraMax, pct: Math.round(CAMPAIGN.extraShopping * 100) })}</p>
-      <div class="camp-cards">${cards}</div>
+      <h4 class="camp-h">${t('Kampanya türü')}</h4>
+      <div class="camp-types">${typeCards}</div>
+      <h4 class="camp-h">${t('Ürün')}</h4>
+      <div class="camp-cards">${cards}${nextProd ? `<div class="camp-card locked"><span class="e">🔒</span><span>${PRODUCTS[nextProd].name}</span><small>${t('Sv.{n}', { n: PRODUCTS[nextProd].level })}</small></div>` : ''}</div>
       <div class="bank-group"><span>${t('Stok')}</span>
         <button data-q="-100">−100</button><button data-q="-20">−20</button><b class="o-qty">${this.campaignQty}</b><button data-q="20">+20</button><button data-q="100">+100</button>
       </div>
       <label class="row toggle"><span>👥 ${t('Kampanya personeli (${n}/gün)', { n: CAMPAIGN.staffCost })}<small>${t('Standda satış ve ödeme alır, paletten hızlı doldurur: günde ~250 kişiye kadar. Ürün erken biterse sıradakilerden özür diler (memnuniyet az düşer).')}</small></span><input type="checkbox" id="camp-staff" ${this.campaignStaff ? 'checked' : ''} /></label>
       <div class="sheet-foot">
-        <span class="o-total">${t('Hazırlık ${fee} + stok ${stock}', { fee: c.fee(), stock: formatMoney(this.campaignQty * PRODUCTS[this.campaignPick].cost) })}${this.campaignStaff ? ` + ${t('personel ${n}', { n: CAMPAIGN.staffCost })}` : ''}</span>
+        <span class="o-total">${t('Hazırlık ${fee} + stok ${stock}', { fee: formatMoney(c.fee() * CAMPAIGN_TYPES[this.campaignType].fee), stock: formatMoney(this.campaignQty * PRODUCTS[this.campaignPick].cost) })}${this.campaignStaff ? ` + ${t('personel ${n}', { n: CAMPAIGN.staffCost })}` : ''}</span>
         <button id="camp-go" class="primary" ${this.game.money < total ? 'disabled' : ''}>${t('Hazırla ${n}', { n: formatMoney(total) })}</button>
       </div>`);
     sec.innerHTML = parts.join('');
@@ -450,6 +462,8 @@ class OfficePanel {
     if (promo) this.game.campaign.startPromo(promo.dataset.promo);
     const pick = e.target.closest('[data-pick]');
     if (pick) this.campaignPick = pick.dataset.pick;
+    const ctype = e.target.closest('[data-ctype]');
+    if (ctype) this.campaignType = ctype.dataset.ctype;
     const q = e.target.closest('[data-q]');
     if (q) this.campaignQty = Math.max(CAMPAIGN.minStock, Math.min(CAMPAIGN.maxStock, this.campaignQty + Number(q.dataset.q)));
     if (e.target.id === 'camp-staff') {
@@ -457,7 +471,7 @@ class OfficePanel {
       this.renderCampaign();
       return;
     }
-    if (e.target.closest('#camp-go')) this.game.campaign.prepare(this.campaignPick, this.campaignQty, { staff: this.campaignStaff });
+    if (e.target.closest('#camp-go')) this.game.campaign.prepare(this.campaignPick, this.campaignQty, { staff: this.campaignStaff, type: this.campaignType });
     const cancel = e.target.closest('[data-cancel]');
     if (cancel) this.game.campaign.cancel(cancel.dataset.cancel);
     this.renderCampaign();

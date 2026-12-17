@@ -5,7 +5,45 @@ import { TEMPO, LEVELS, FINANCE } from './config.js';
 // ve Sv.85 (Miras) kapısı açılmaz (tecrübe birikir, seviye bekler). Sv.66'dan sonra pasif tecrübe
 // yarıya iner; her karar seviye aralığının bir kısmı kadar tecrübe verir.
 
+const has = (g, id) => g.unlocked.has(id);
+const anyProducer = (g) => ['greenhouse', 'dairy', 'bakery', 'butcher'].some((id) => has(g, id));
+
 const ERA_GOALS = {
+  // Esnaf perdeleri: her perdenin hedefi o perdede açılan içerikten (önceki perdede biten hedef yok)
+  11: {
+    name: t('1. Perde hedefleri · Bakkal'), need: 3, goals: [
+      { e: '🧑‍💼', text: t('Market müdürü işe al'), done: (g) => has(g, 'manager') },
+      { e: '🏬', text: t('Dükkânı genişlet (ikinci salon)'), done: (g) => has(g, 'expansion') },
+      { e: '🚗', text: t('Otoparkı aç'), done: (g) => has(g, 'parking1') },
+      { e: '👥', text: t('250 müşteri ağırla'), done: (g) => (g.stats.customers ?? 0) >= 250 },
+    ],
+  },
+  21: {
+    name: t('2. Perde hedefleri · Market'), need: 4, goals: [
+      { e: '🏬', text: t('Üçüncü salonu aç'), done: (g) => has(g, 'room3') },
+      { e: '🚚', text: t('Toptancıyla anlaş'), done: (g) => has(g, 'wholesaler') },
+      { e: '🏭', text: t('Bir üretici kur (sera, mandıra, fırın, kasap)'), done: anyProducer },
+      { e: '📢', text: t('5 kampanya düzenle'), done: (g) => (g.campaign.total ?? 0) >= 5 },
+      { e: '💞', text: t('Müdavimlerin ortalaması ♥3 olsun'), done: (g) => (g.esnaf?.avgHeart ?? 0) >= 3 },
+    ],
+  },
+  31: {
+    name: t('3. Perde hedefleri · Süpermarket'), need: 4, goals: [
+      { e: '🧾', text: t('Muhasebeci işe al'), done: (g) => has(g, 'accountant') },
+      { e: '🌐', text: t('Online siparişi başlat'), done: (g) => has(g, 'online') },
+      { e: '🏭', text: t('İlk işletmeni satın al'), done: (g) => g.holding.owned.length >= 1 },
+      { e: '⚔️', text: t('Macros karşısında payın %45 olsun'), done: (g) => (g.esnaf?.macros?.share ?? 0) >= 45 },
+      { e: '📢', text: t('Toplam 15 kampanya düzenle'), done: (g) => (g.campaign.total ?? 0) >= 15 },
+    ],
+  },
+  40: {
+    name: t('4. Perde hedefleri · Zincirin eşiği'), need: 3, goals: [
+      { e: '👔', text: t('Genel müdür işe al'), done: (g) => !!g.gm?.hired },
+      { e: '🏢', text: t('3 işletmen olsun'), done: (g) => g.holding.owned.length >= 3 },
+      { e: '🏬', text: t('Dördüncü salonu aç'), done: (g) => has(g, 'room4') },
+      { e: '⚔️', text: t('Macros karşısında payın %55 olsun'), done: (g) => (g.esnaf?.macros?.share ?? 0) >= 55 },
+    ],
+  },
   66: {
     name: t('Patron dönemi hedefleri'), need: 4, goals: [
       { e: '🏢', text: t('4 işletmen olsun'), done: (g) => g.holding.owned.length >= 4 },
@@ -37,7 +75,7 @@ export class Tempo {
   /** Sıradaki kapı (seviye) ya da null. */
   get nextGate() {
     const g = this.game;
-    return TEMPO.gates.find((l) => g.level < l && g.level >= l - 26) ?? null;
+    return TEMPO.gates.find((l) => g.level < l) ?? null;
   }
 
   status(gate) {
@@ -56,21 +94,21 @@ export class Tempo {
     }
     if (!this.warned[level]) {
       this.warned[level] = true;
-      this.game.hud.toast(`🚧 ${t('Sv.{n} için dönem hedeflerini tamamla ({a}/{b})', { n: level, a: s.n, b: s.need })}`);
+      this.game.hud.toast(`🚧 ${level <= 40 ? t('Sv.{n} için perde hedeflerini tamamla ({a}/{b}) · 📒 Hikâye', { n: level, a: s.n, b: s.need }) : t('Sv.{n} için dönem hedeflerini tamamla ({a}/{b})', { n: level, a: s.n, b: s.need })}`);
     }
     return true;
   }
 
   /** Sv.66+ pasif tecrübe çarpanı. */
   scale(n, decision) {
-    if (decision || this.game.level < TEMPO.gates[0]) return n;
+    if (decision || this.game.level < TEMPO.late) return n;
     return Math.max(n > 0 ? 1 : 0, Math.round(n * TEMPO.lateXp));
   }
 
   onDecision() {
     const g = this.game;
     this.decisions++;
-    if (g.level >= TEMPO.gates[0]) {
+    if (g.level >= TEMPO.late) {
       const span = (LEVELS[g.level] ?? 0) - (LEVELS[g.level - 1] ?? 0);
       g.gainXp(Math.round(span * TEMPO.decisionXp), { decision: true });
     }

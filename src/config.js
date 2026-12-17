@@ -20,16 +20,16 @@ export const PRODUCTS = {
   chocolate: { name: t('Çikolata'),   emoji: '🍫', crate: 'crate', shape: 'bar',     cost: 34, price: 82 },
   detergent: { name: t('Deterjan'),   emoji: '🧴', crate: 'crate', shape: 'jug',     cost: 40, price: 95 },
   // Özel ürünler: yalnızca kampanya günlerinde, kampanya standında satılır
-  burger:  { name: t('Burger'),      emoji: '🍔', crate: 'crate', item: 'food_burger', cost: 6, price: 18, special: true },
-  jam:     { name: t('Reçel'),       emoji: '🍯', crate: 'crate', item: 'jar_A_large', cost: 4, price: 13, special: true },
-  sauce:   { name: t('Sos seti'),    emoji: '🥫', crate: 'crate', item: 'ketchup',     cost: 3, price: 10, special: true },
-  soup:    { name: t('Hazır çorba'), emoji: '🍲', crate: 'crate', item: 'stew_bowl',   cost: 5, price: 15, special: true },
-  vegburger: { name: t('Sebze burger'), emoji: '🥗', crate: 'crate', item: 'food_vegetableburger', cost: 7, price: 20, special: true },
-  dinner:  { name: t('Akşam menüsü'), emoji: '🍽️', crate: 'crate', item: 'food_dinner',  cost: 9, price: 26, special: true },
-  pickle:  { name: t('Turşu'),       emoji: '🥒', crate: 'crate', item: 'jar_C_large', cost: 3, price: 11, special: true },
-  olive:   { name: t('Zeytin'),      emoji: '🫒', crate: 'crate', item: 'jar_D_large', cost: 4, price: 14, special: true },
-  mustard: { name: t('Hardal'),      emoji: '🌭', crate: 'crate', item: 'mustard',     cost: 2, price: 8,  special: true },
-  pan:     { name: t('Tava seti'),   emoji: '🍳', crate: 'crate', item: 'pan_A',       cost: 12, price: 34, special: true },
+  burger:  { name: t('Burger'),      emoji: '🍔', crate: 'crate', item: 'food_burger', cost: 6, price: 18, special: true, level: 4 },
+  jam:     { name: t('Reçel'),       emoji: '🍯', crate: 'crate', item: 'jar_A_large', cost: 4, price: 13, special: true, level: 4 },
+  sauce:   { name: t('Sos seti'),    emoji: '🥫', crate: 'crate', item: 'ketchup',     cost: 3, price: 10, special: true, level: 4 },
+  soup:    { name: t('Hazır çorba'), emoji: '🍲', crate: 'crate', item: 'stew_bowl',   cost: 5, price: 15, special: true, level: 7 },
+  vegburger: { name: t('Sebze burger'), emoji: '🥗', crate: 'crate', item: 'food_vegetableburger', cost: 7, price: 20, special: true, level: 15 },
+  dinner:  { name: t('Akşam menüsü'), emoji: '🍽️', crate: 'crate', item: 'food_dinner',  cost: 9, price: 26, special: true, level: 22 },
+  pickle:  { name: t('Turşu'),       emoji: '🥒', crate: 'crate', item: 'jar_C_large', cost: 3, price: 11, special: true, level: 9 },
+  olive:   { name: t('Zeytin'),      emoji: '🫒', crate: 'crate', item: 'jar_D_large', cost: 4, price: 14, special: true, level: 12 },
+  mustard: { name: t('Hardal'),      emoji: '🌭', crate: 'crate', item: 'mustard',     cost: 2, price: 8,  special: true, level: 18 },
+  pan:     { name: t('Tava seti'),   emoji: '🍳', crate: 'crate', item: 'pan_A',       cost: 12, price: 34, special: true, level: 28 },
   // Sonradan açılan kampanya ürünleri (level: kampanyada seçilebildiği seviye)
   pizza:    { name: t('Pizza'),     emoji: '🍕', crate: 'crate', shape: 'pizza',    cost: 10, price: 28, special: true, level: 40 },
   icecream: { name: t('Dondurma'),  emoji: '🍦', crate: 'crate', shape: 'icecream', cost: 8,  price: 24, special: true, level: 48 },
@@ -695,6 +695,7 @@ export const GFX = {
   balanced: { fps: 30, dpr: 1.5, shadow: 1024, aa: true },
   battery: { fps: 30, dpr: 1, shadow: 0, aa: false },
   idleFps: 2,            // menü/panel/gün tamamlama açıkken (sahne duruyor) saniyedeki çizim
+  autoBattery: [25, 40], // bu seviyeler arası (kalabalık market) otomatik pil modu; ayarlardan kapatılabilir
 };
 /** Haritadaki bölüm: market salonları ve depo (müdür hız bonusu için). */
 export function zoneOf(x, z) {
@@ -802,6 +803,16 @@ export const AD_TYPES = {
 // İndirim günü: ilan edilince ertesi gün fiyatlar %10 düşer, müşteri %30 artar
 export const SALE_DAY = { price: 0.9, boost: 0.3, level: 2 };
 // Kampanya ek promosyonu: 12:00'den sonra satılmayan kampanya ürününe %25 indirim
+// Kampanya türleri: ürün seçiminin yanında nasıl yapılacağı. fee: hazırlık ücreti çarpanı, extra: ek müşteri çarpanı,
+// price: stand fiyatı çarpanı, shopping: başka ürün alma olasılığı, hearts: müdavim ♥, macros: Macros karşısında pay
+export const CAMPAIGN_TYPES = {
+  classic: { e: '📢', name: t('Klasik'), desc: t('Normal fiyat, normal ilgi'), level: 4, fee: 1, extra: 1, price: 1 },
+  bogo: { e: '🎁', name: t('1 alana 1 bedava'), desc: t('Yarı fiyat · kalabalık ×1.8 · müdavimler sevinir'), level: 6, fee: 1, extra: 1.8, price: 0.5, hearts: 0.3 },
+  discount: { e: '🏷️', name: t('%30 indirim'), desc: t('Fiyat −%30 · kalabalık ×1.4'), level: 8, fee: 1, extra: 1.4, price: 0.7 },
+  raffle: { e: '🎟️', name: t('Çekiliş'), desc: t('Hazırlık ×2 · kalabalık ×1.3 · %45\'i başka ürün de alır'), level: 12, fee: 2, extra: 1.3, price: 1, shopping: 0.45 },
+  festival: { e: '🎪', name: t('Mahalle şenliği'), desc: t('Hazırlık ×3 · kalabalık ×1.5 · müdavim ♥ · Macros\'a karşı pay +2'), level: 16, fee: 3, extra: 1.5, price: 1, hearts: 0.5, macros: 2 },
+  social: { e: '📱', name: t('Sosyal medya'), desc: t('Hazırlık ×4 · kalabalık ×2.2 · fiyat −%10'), level: 25, fee: 4, extra: 2.2, price: 0.9 },
+};
 export const CAMPAIGN_PROMO = { fromHour: 12, price: 0.75, autoHour: 14 };
 export const MEDIA = { adDiscount: 0.6, salesBoost: 1.15 }; // medya sende: reklam %60 ucuz, müşteri +%15
 
@@ -1003,6 +1014,9 @@ export const ROOMS_VIEW = { fromLevel: 30, longQueue: 4, camFps: 6 };
 // Plan 2.0 §2 · Patron paneli (src/patron.js): şehir modu ana ekranı
 export const PATRON = { graphDays: 14 };
 
+// Sv.41+ 2B şehir (src/city2d.js): yürüme/araba hızı (karo/sn), kasabalı ve araba sayısı
+export const CITY2D = { seed: 4141, walkSpeed: 4, carSpeed: 10, people: 34, cars: 12 };
+
 // Plan 2.0 §3 · Sosyal hayat (src/social.js)
 export const SOCIAL = { fromLevel: 40, partnerFrom: 42, gift: 800, doctor: 1500, gym: 200, checkupEvery: 15 };
 
@@ -1037,7 +1051,8 @@ export const LEGACY = {
 
 // ---- Plan 2.0 §7 · Tempo: dönem hedefleri (tamamlanmadan 66 ve 85'e geçilmez), geç oyunda tecrübe ----
 export const TEMPO = {
-  gates: [66, 85],
+  gates: [11, 21, 31, 40, 66, 85], // Sv.11/21/31/40: esnaf perdeleri · 66/85: geç oyun dönemleri
+  late: 66,                     // pasif tecrübe yarıya bu seviyeden sonra iner
   lateXp: 0.5,                  // Sv.66+ pasif tecrübe (ciro, müşteri, alım) çarpanı
   decisionXp: 0.035,            // Sv.66+ her karar: seviye aralığının bu kadarı
 };

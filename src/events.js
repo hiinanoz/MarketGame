@@ -224,7 +224,44 @@ export class Events {
   /** Kartın şu anki adımı (çok adımlı etkinlik). */
   stepOf(card, entry) {
     if (entry?.step && card.steps?.[entry.step]) return card.steps[entry.step];
+    if (card.clubVote && this.game.club?.role === 'fan') return this.fanStep(card);
     return card.steps?.start ?? card;
+  }
+
+  /**
+   * Kulübün iç kararı (clubVote) taraftarken: kararı yönetim verir. Oyuncu planı destekler,
+   * karşı çıkar ya da karışmaz; muhalefet taraftar sevgisi ve kulüple ilişkiye göre planı değiştirebilir.
+   * Etkiler kulübe yazılır: oyuncunun cebinden para çıkmaz/girmez, hukuki risk ona yazılmaz.
+   */
+  fanStep(card) {
+    this.fanSteps ??= new Map();
+    if (this.fanSteps.has(card.id)) return this.fanSteps.get(card.id);
+    const plan = card.choices[card.clubVote.plan ?? 0];
+    const alt = card.choices[card.clubVote.alt ?? 1];
+    const run = (g, E, vars, ch) => {
+      const fx = Object.create(E);
+      fx.cash = (n) => E.clubCash(n);
+      fx.risk = () => {};
+      fx.influence = () => {};
+      fx.fans = () => {}; // yönetimin kararı: taraftarın sana sevgisini değiştirmez
+      const r = ch.do?.(g, fx, vars);
+      return [t('Yönetimin kararı: {label}', { label: t(ch.label, vars) }), r].filter(Boolean).join(' · ');
+    };
+    const step = {
+      text: `${t(card.text)} ${t('Taraftarsın: kararı yönetim verir. Planları "{plan}".', { plan: t(plan.label) })}`,
+      choices: [
+        { label: `👍 ${t('Yönetimi destekle')}`, do: (g, E, v) => { E.rel('club', 3); return run(g, E, v, plan); } },
+        { label: `📣 ${t('Karşı çık: "{alt}" de', { alt: t(alt.label) })}`, do: (g, E, v) => {
+          const p = Math.min(0.75, 0.2 + (g.club.fans ?? 50) / 250 + (g.relations?.get('club') ?? 0) / 300);
+          E.rel('club', -2);
+          if (Math.random() < p) { E.influence(1); return `${t('Sesin duyuldu')} · ${run(g, E, v, alt)}`; }
+          return `${t('Yönetim dinlemedi')} · ${run(g, E, v, plan)}`;
+        } },
+        { label: `🤐 ${t('Karışma')}`, do: (g, E, v) => run(g, E, v, plan) },
+      ],
+    };
+    this.fanSteps.set(card.id, step);
+    return step;
   }
 
   /** Etkinliğin ortasındayken (adım bekleniyor, etkinlik ekranı açık) gün saati durur. */

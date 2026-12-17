@@ -167,10 +167,10 @@ export class Holding {
     const go = (id) => `<button data-go="${id}">📍 ${t('Git')}</button>`;
     const desk = g.ceoDesk;
     const holdingCard = desk.founded
-      ? `<div class="biz owned ceo-found"><div class="biz-head"><span class="biz-e">🏢</span><div><b>${escapeHtml(desk.name)}</b><small>${t('Holding · tüm işletmelere +%5 verim · günlük gündem CEO masasında')}</small></div></div><div class="biz-btns"><button class="primary" data-ceo>🏢 ${t('CEO masasına geç')}</button></div></div>`
+      ? `<div class="biz owned ceo-found"><div class="biz-head"><span class="biz-e">🏢</span><div>${this.nameField('holding', desk.name)}<small>${t('Holding · tüm işletmelere +%5 verim · günlük gündem CEO masasında')}</small></div></div><div class="biz-btns"><button class="primary" data-ceo>🏢 ${t('CEO masasına geç')}</button></div></div>`
       : g.holding.owned.length >= CEO.foundBusinesses
-        ? `<div class="biz ceo-found"><div class="biz-head"><span class="biz-e">🏢</span><div><b>${t('Holding kur')}</b><small>${t('4 işletmen var: holdinge dönüş. CEO masası açılır (günlük haberler, skandallar, gizli görüşmeler, tablo yönetimi), tüm işletmelere +%5 verim.')}</small></div></div>
-          <div class="biz-btns"><input id="holding-name" maxlength="24" placeholder="${t('Holding adı')}" /><button class="primary" data-found ${m < CEO.foundCost ? 'disabled' : ''}>${t('Kur ${n}', { n: formatMoney(CEO.foundCost) })}</button></div></div>`
+        ? `<div class="biz ceo-found"><div class="biz-head"><span class="biz-e">🏢</span><div>${this.nameField('holding', desk.pendingName || desk.defaultName)}<small>${t('4 işletmen var: holdinge dönüş. CEO masası açılır (günlük haberler, skandallar, gizli görüşmeler, tablo yönetimi), tüm işletmelere +%5 verim.')}</small></div></div>
+          <div class="biz-btns"><button class="primary" data-found ${m < CEO.foundCost ? 'disabled' : ''}>${t('Kur ${n}', { n: formatMoney(CEO.foundCost) })}</button></div></div>`
         : g.holding.owned.length >= 2 ? `<p class="note">🏢 ${t('{n}/{max} işletme: 4 işletmede holding kurabilirsin.', { n: g.holding.owned.length, max: CEO.foundBusinesses })}</p>` : '';
     const cards = [holdingCard, `
       <div class="biz owned">
@@ -309,7 +309,8 @@ export class Holding {
   /** Başlık: ad + ✏️ (düzenleme modunda metin kutusu). */
   nameField(id, name) {
     if (this.renaming === id) {
-      const v = id === 'market' ? this.game.marketName : this.get(id).customName || this.get(id).def.name;
+      const desk = this.game.ceoDesk;
+      const v = id === 'market' ? this.game.marketName : id === 'holding' ? (desk.founded ? desk.name : desk.pendingName || desk.defaultName) : this.get(id).customName || this.get(id).def.name;
       return `<span class="rename"><input id="rename-input" maxlength="20" value="${escapeHtml(v)}" /><button class="primary" data-rename-save>✓</button><button data-rename-cancel>✕</button></span>`;
     }
     return `<b>${escapeHtml(name)} <button class="pen" data-rename="${id}" title="${t('İsim ver')}">✏️</button></b>`;
@@ -351,7 +352,7 @@ export class Holding {
     if (d.buy) this.get(d.buy).buy();
     if (d.expand) this.get(d.expand).expand();
     if (d.found !== undefined) {
-      if (this.game.ceoDesk.found(this.body.querySelector('#holding-name')?.value)) this.close();
+      if (this.game.ceoDesk.found()) this.close();
       return;
     }
     if (d.ceo !== undefined) {
@@ -391,6 +392,7 @@ export class Holding {
     if (d.renameSave !== undefined) {
       const v = this.body.querySelector('#rename-input')?.value ?? '';
       if (this.renaming === 'market') this.game.setMarketName(v);
+      else if (this.renaming === 'holding') this.game.ceoDesk.rename(v);
       else this.get(this.renaming)?.rename(v);
       this.renaming = null;
     }

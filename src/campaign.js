@@ -4,7 +4,7 @@ import { Shelf, QUEUE_COLS, QUEUE_ROWS, QUEUE_DX, QUEUE_DZ } from './stations.js
 import { Customer, workerBadge } from './actors.js';
 import { Character } from './character.js';
 import { CHARACTER_NAMES } from './assets.js';
-import { PRODUCTS, CAMPAIGN, DOOR_X, DAY, CAMPAIGN_PROMO, PREMIUM } from './config.js';
+import { PRODUCTS, CAMPAIGN, DOOR_X, DAY, CAMPAIGN_PROMO, PREMIUM, CAMPAIGN_TYPES } from './config.js';
 
 // Kampanyalar: bir gün önceden hazırlanır (ürün + stok seçilir, ücret ödenir). Aynı anda en fazla 3.
 // Kampanya günü: her kampanyanın mağaza önünde kendi standı ve yanında stok paleti olur,
@@ -39,8 +39,19 @@ export class Campaign {
     return CAMPAIGN.feeBase + this.game.level * CAMPAIGN.feePerLevel;
   }
 
-  costFor(product, qty, staff = false) {
-    return this.fee() + qty * PRODUCTS[product].cost + (staff ? CAMPAIGN.staffCost : 0);
+  costFor(product, qty, staff = false, type = 'classic') {
+    return this.fee() * (CAMPAIGN_TYPES[type]?.fee ?? 1) + qty * PRODUCTS[product].cost + (staff ? CAMPAIGN.staffCost : 0);
+  }
+
+  /** Bu seviyede seçilebilen kampanya türleri. */
+  typesAt(level = this.game.level) {
+    return Object.keys(CAMPAIGN_TYPES).filter((k) => CAMPAIGN_TYPES[k].level <= level);
+  }
+
+  /** Bugün bu ürünün kampanya türünden gelen fiyat çarpanı. */
+  priceFactor(product) {
+    const a = this.active.find((x) => x.product === product);
+    return a ? CAMPAIGN_TYPES[a.type]?.price ?? 1 : 1;
   }
 
   /** Personelli kampanyalar: mağazaya aynı anda daha çok müşteri alınabilir. */
@@ -58,13 +69,15 @@ export class Campaign {
     return CAMPAIGN.extraMin + Math.floor(Math.random() * (CAMPAIGN.extraMax - CAMPAIGN.extraMin + 1));
   }
 
-  prepare(product, qty, { by = 'player', extra = null, staff = false } = {}) {
+  prepare(product, qty, { by = 'player', extra = null, staff = false, type = 'classic' } = {}) {
     if (!this.unlocked || this.slotsFree <= 0 || this.isScheduled(product)) return false;
+    if (!CAMPAIGN_TYPES[type] || CAMPAIGN_TYPES[type].level > this.game.level) type = 'classic';
     qty = Math.max(CAMPAIGN.minStock, Math.min(CAMPAIGN.maxStock, qty));
-    const total = this.costFor(product, qty, staff);
+    const total = this.costFor(product, qty, staff, type);
     if (this.game.money < total) return false;
     this.game.spend(total);
-    this.scheduled.push({ product, qty, paid: total, by, extra: extra ?? this.rollExtra(), staff });
+    this.scheduled.push({ product, qty, paid: total, by, extra: Math.round((extra ?? this.rollExtra()) * CAMPAIGN_TYPES[type].extra), staff, type });
+    this.total = (this.total ?? 0) + 1;
     if (by === 'player') this.game.goals?.event('campaign');
     const who = by === 'accountant' ? `🧾 ${t('Muhasebeci')}: ` : '';
     this.game.hud.toast(`${who}📢 ${t('Yarın {product} kampanyası!', { product: `${PRODUCTS[product].emoji} ${PRODUCTS[product].name}` })}`);
@@ -132,8 +145,13 @@ export class Campaign {
       const pallet = this.game.depot.addPallet(s.product, Math.max(1, rest), [px, pz]);
       pallet.stock = rest;
       pallet.syncVisual();
-      const extra = s.extra ?? this.rollExtra();
-      const slot = { index: i, product: s.product, qty: s.qty, extra, spawned: 0, sold: 0, timer: Math.random() * 2, stand, staff: !!s.staff, pallet };
+      const extra = Math.round((s.extra ?? this.rollExtra()) * this.game.perk('campaign')); // Kooperatifin Öncüsü +%10
+      const slot = { index: i, product: s.product, qty: s.qty, extra, spawned: 0, sold: 0, timer: Math.random() * 2, stand, staff: !!s.staff, pallet, type: s.type ?? 'classic' };
+      // Türün mahalle etkisi: müdavim ♥ ve Macros karşısında pay
+      const ty = CAMPAIGN_TYPES[slot.type];
+      const es = this.game.esnaf;
+      if (es && ty?.hearts) for (const id of Object.keys(es.hearts)) if (id !== 'yeni') es.heart(id, ty.hearts);
+      if (es && ty?.macros) es.share(ty.macros);
       stand.staffed = slot.staff;
       if (slot.staff) slot.worker = this.spawnStaff(stand);
       this.active.push(slot);
@@ -245,7 +263,7 @@ export class Campaign {
     const c = new Customer(this.game, ms[Math.floor(Math.random() * ms.length)], a.stand, qty, [DOOR_X, 4]);
     c.campaign = true;
     c.patience = CAMPAIGN.patience;
-    c.wantsExtra = Math.random() < CAMPAIGN.extraShopping; // %20'si başka ürün de alır
+    c.wantsExtra = Math.random() < (CAMPAIGN_TYPES[a.type]?.shopping ?? CAMPAIGN.extraShopping); // %20'si (çekilişte %45) başka ürün de alır
     this.game.customers.push(c);
   }
 
@@ -269,7 +287,7 @@ export class Campaign {
         ch.layoutStack?.();
       }
       const unhappy = today.campaignUnhappyBy?.[product] ?? 0;
-      const r = { product, qty: a.qty, sold: a.sold, left, loss: left * PRODUCTS[product].cost, extra: a.spawned, planned: a.extra, unhappy, together: this.active.length };
+      const r = { product, type: a.type, qty: a.qty, sold: a.sold, left, loss: left * PRODUCTS[product].cost, extra: a.spawned, planned: a.extra, unhappy, together: this.active.length };
       today.campaigns.push(r);
       this.lastResults[product] = r;
       this.lastResult = r;
@@ -326,13 +344,14 @@ export class Campaign {
   }
 
   serialize() {
-    return { scheduled: this.scheduled, lastResults: this.lastResults };
+    return { scheduled: this.scheduled, lastResults: this.lastResults, total: this.total ?? 0 };
   }
 
   restore(d) {
     // Aktif kampanya gün ortasında kaydedildiyse sabah yeniden başlamaz (gün kaydı sabaha döner)
     const s = d?.scheduled;
     this.scheduled = Array.isArray(s) ? s : s ? [s] : [];
+    this.total = d?.total ?? 0;
     this.lastResults = d?.lastResults ?? (d?.lastResult ? { [d.lastResult.product]: d.lastResult } : {});
   }
 }

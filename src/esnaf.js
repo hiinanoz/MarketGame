@@ -76,8 +76,7 @@ export class Esnaf {
   get customerFactor() {
     let f = this.weather?.f ?? 1;
     if (this.macros) f *= 0.7 + this.macros.share / 200; // %62 → ×1.01, %40 → ×0.9, %80 → ×1.1
-    const ids = Object.keys(REG).filter((k) => !REG[k].secret);
-    const avg = ids.reduce((a, k) => a + this.hearts[k], 0) / ids.length;
+    const avg = this.avgHeart;
     f *= 1 + (avg - 2) * ESNAF.heartFactor + (this.hearts.gulsum - 2) * ESNAF.gossipFactor;
     return f;
   }
@@ -257,6 +256,18 @@ export class Esnaf {
     if (this.macros) this.macros.share = clampShare(this.macros.share + n);
   }
 
+  /** Müdavimlerin ortalama ♥ değeri (gizli "yeni yüz" hariç). */
+  get avgHeart() {
+    const ids = Object.keys(REG).filter((k) => !REG[k].secret);
+    return ids.reduce((a, k) => a + this.hearts[k], 0) / ids.length;
+  }
+
+  /** Perde sahnesine sıradaki perdenin takip edilen hedefleri. */
+  actGoals(gate) {
+    const s = this.game.tempo?.status(gate);
+    return s ? [t('🎯 Perde hedefleri ({k}/{n} gerekli · 📒 Hikâye):', { k: s.need, n: s.list.length }), ...s.list.map((x) => `${x.e} ${x.text}`)] : [];
+  }
+
   // ---- Sahneler ----
 
   showScene(key) {
@@ -268,13 +279,13 @@ export class Esnaf {
       if (g.origin === 'kepenk') s.list.push(t('🔒 Babanın dükkânını kapatan zincir… Bu sefer kaçmak yok.'));
     } else if (key === 'act11') {
       s = { k: t('KASABA GAZETESİ · 1. PERDE BİTTİ'), h: t('Çarşıdaki küçük bakkal büyüyor'), q: ['ayse', t('"Kırk yıldır buradayım, böyle güler yüzlü esnaf görmedim."')],
-        list: [t('🛒 2. Perde · Market (Sv.11–20)'), t('🎯 Hedef: ikinci salon, ilk kampanya, mahallenin sevgisi')], btn: t('Devam') };
+        list: [t('🛒 2. Perde · Market (Sv.11–20)'), ...this.actGoals(21)], btn: t('Devam') };
     } else if (key === 'act21') {
       s = { k: t('KASABA GAZETESİ · 2. PERDE BİTTİ'), h: t('Macros geldi ama mahalle marketinden vazgeçmedi'), q: ['riza', t('"Bir esnaf önce güven satar. Bu çocuk bunu anlamış."')],
-        list: [t('🏬 3. Perde · Süpermarket (Sv.21–30)'), t('🎯 Hedef: online sipariş, otopark, Macros karşısında payını koru')], btn: t('Devam') };
+        list: [t('🏬 3. Perde · Süpermarket (Sv.21–30)'), ...this.actGoals(31)], btn: t('Devam') };
     } else if (key === 'act31') {
       s = { k: t('KASABA GAZETESİ · 3. PERDE BİTTİ'), h: t('Kasabanın en kalabalık adresi: o market'), q: ['gulsum', t('"Ben söylemiştim! Herkese söylemiştim!"')],
-        list: [t('🏢 4. Perde · Zincirin eşiği (Sv.31–40)'), t('🎯 Hedef: genel müdür, işletmeler, Macros\'u kasabada geç (%60)')], btn: t('Devam') };
+        list: [t('🏢 4. Perde · Zincirin eşiği (Sv.31–40)'), ...this.actGoals(40)], btn: t('Devam') };
     } else if (key === 'act40') {
       const won = (this.macros?.share ?? 0) >= ESNAF.beatShare;
       this.macrosBeaten = won;
@@ -350,6 +361,7 @@ export class Esnaf {
       story: () => {
         const acts = [[1, 10, '🏪', t('Bakkal')], [11, 20, '🛒', t('Market')], [21, 30, '🏬', t('Süpermarket')], [31, 40, '🏢', t('Zincirin eşiği')]];
         return `${acts.map(([a, b, e, n], i) => { const st = g.level > b ? 'past' : g.level >= a ? 'now' : 'next'; return `<div class="es-act ${st}"><span>${e}</span><b>${t('{n}. Perde · {name}', { n: i + 1, name: n })}</b><small>Sv.${a}–${b}${st === 'past' ? ' ✓' : ''}</small></div>`; }).join('')}
+          ${g.level < 40 ? g.tempo?.html() ?? '' : ''}
           <p class="note">${this.weather.e} ${t('Bugün')}: ${this.weather.n} · ${this.weather.fx}</p>`;
       },
     };

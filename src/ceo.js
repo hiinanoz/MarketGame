@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { CEO, DAY } from './config.js';
+import { CEO, DAY, CITY_MODE } from './config.js';
 import { formatMoney } from './hud.js';
 
 // Holding ve CEO masası: 4 işletme sahibi olunca holding kurulur (ücret + isim). CEO masasında harita çizilmez
@@ -30,7 +30,36 @@ export class CeoDesk {
 
   /** Holding kurulabilir mi (4+ işletme)? */
   get canFound() {
-    return !this.founded && this.game.holding.owned.length >= CEO.foundBusinesses;
+    return !this.founded && (this.game.holding.owned.length >= CEO.foundBusinesses || this.game.level >= CITY_MODE.level);
+  }
+
+  /** Varsayılan holding adı: market adından (sonradan ✏️ ile değişir). */
+  get defaultName() {
+    const g = this.game;
+    return t('{name} Holding', { name: g.marketName === 'Kasaba' ? t('Kasaba') : g.marketName });
+  }
+
+  rename(v) {
+    const n = String(v || '').trim().slice(0, 24);
+    if (this.founded) this.name = n || this.defaultName;
+    else this.pendingName = n;
+    this.game.save();
+  }
+
+  /**
+   * Sv.40 geçişi: holding kurulmadıysa zorunlu kurulur. Para yetmezse eksik kısım
+   * kuruluş kredisi olarak banka borcuna yazılır (limit aranmaz).
+   */
+  forceFound() {
+    const g = this.game;
+    if (this.founded) return;
+    const short = Math.max(0, CEO.foundCost - Math.max(0, g.money));
+    if (short > 0) {
+      g.bank.debt += short;
+      g.money += short;
+    }
+    this.found(this.pendingName);
+    if (short > 0) g.hud.toast(`🏦 ${t('Holding kuruluşu için ${n} kredi çekildi', { n: formatMoney(short) })}`);
   }
 
   found(name) {
@@ -38,7 +67,7 @@ export class CeoDesk {
     if (!this.canFound || g.money < CEO.foundCost) return false;
     g.spend(CEO.foundCost);
     this.founded = true;
-    this.name = String(name || '').trim().slice(0, 24) || t('{name} Holding', { name: g.marketName === 'Kasaba' ? t('Kasaba') : g.marketName });
+    this.name = String(name || this.pendingName || '').trim().slice(0, 24) || this.defaultName;
     g.gainXp(40);
     g.hud.toast(`🏢 ${t('{name} kuruldu! CEO masası açıldı (tüm işletmelere +%5 verim)', { name: this.name })}`);
     g.audio.play('levelup');

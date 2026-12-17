@@ -112,26 +112,43 @@
     <div id="sim-day" class="overlay hidden"><div class="panel"><h2>⏭️ Gün tamamlanıyor</h2><div class="bar"><div id="sim-bar"></div></div><p class="note" id="sim-note">Çalışanların gün boyu çalışıyor…</p></div></div>
 
     <div id="menu" class="overlay hidden">
-      <div class="panel">
+      <div class="panel menu-panel">
         <h2>Market Krallığı</h2>
         <p class="menu-paused" id="menu-paused">⏸️ Oyun duraklatıldı</p>
-        <div class="row vol-row"><label><input id="opt-sound" type="checkbox" checked /> Ses efektleri</label><input id="opt-sfx-vol" type="range" min="0" max="100" step="5" aria-label="Efekt ses seviyesi" /></div>
-        <div class="row vol-row"><label><input id="opt-music" type="checkbox" checked /> Müzik</label><input id="opt-music-vol" type="range" min="0" max="100" step="5" aria-label="Müzik ses seviyesi" /></div>
-        <label class="row"><span>Müzik oyuna göre değişsin<small class="opt-sub" id="opt-mood">sabah sakin, yoğun saatte hızlı, akşam caz, gece lo-fi</small></span><input id="opt-music-adaptive" type="checkbox" checked /></label>
-        <div class="row"><span>Oyun hızı</span><span class="seg" id="opt-speed"><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></span></div>
-        <label class="row"><span>Bölüm kartları (Sv.30+)<small class="opt-sub">altta salon kartları ve 📹 kameralar</small></span><input id="opt-rooms" type="checkbox" checked /></label>
-        <div class="row"><span>Görüş açısı</span><span class="seg" id="opt-cam"><button data-v="steep">Dik</button><button data-v="normal">Normal</button><button data-v="low">Yatay</button></span></div>
-        <div class="row"><span>Grafik</span><span class="seg" id="opt-gfx"><button data-v="high">Yüksek</button><button data-v="balanced">Dengeli</button><button data-v="battery">Pil</button></span></div>
-        <label class="row"><span>Dil · Language</span><select id="opt-lang" class="opt-select"></select></label>
-        <label class="row"><span>Menü açıkken arka planda devam et</span><input id="opt-bg" type="checkbox" /></label>
-        <label class="name-field">Marketin adı
-          <span class="name-row"><input id="menu-name" maxlength="20" autocomplete="off" /><button id="menu-name-save">Kaydet</button></span>
-        </label>
-        <button id="to-home">🏠 Ana menü</button>
-        <button id="finish-day">⏭️ Günü tamamla</button>
-        <button id="advanced-btn" class="ghost small">⚙️ Gelişmiş ayarlar</button>
-        <button id="close-menu" class="primary">Devam et</button>
-        <p class="credits">3D modeller: KayKit — Kay Lousberg (CC0), Kenney (CC0/MIT) · Sesler: Kenney (CC0)</p>
+        <div class="menu-actions">
+          <button id="close-menu" class="primary">▶️ Devam et</button>
+          <button id="finish-day">⏭️ Günü tamamla</button>
+          <button id="to-home">🏠 Ana menü</button>
+        </div>
+        <div class="menu-tabs" id="menu-tabs">
+          <button data-tab="game" class="on">🎮 Oyun</button>
+          <button data-tab="gfx">🖼️ Grafik</button>
+          <button data-tab="sound">🔊 Ses</button>
+          <button data-tab="account">👤 Hesap</button>
+        </div>
+        <div class="menu-pane" data-pane="game">
+          <div class="row"><span>Oyun hızı</span><span class="seg" id="opt-speed"><button data-v="1">1×</button><button data-v="1.5">1.5×</button><button data-v="2">2×</button></span></div>
+          <label class="row"><span>Bölüm kartları (Sv.30+)<small class="opt-sub">altta salon kartları ve 📹 kameralar</small></span><input id="opt-rooms" type="checkbox" checked /></label>
+          <label class="row"><span>Menü açıkken arka planda devam et</span><input id="opt-bg" type="checkbox" /></label>
+          <label class="row"><span>Dil · Language</span><select id="opt-lang" class="opt-select"></select></label>
+        </div>
+        <div class="menu-pane hidden" data-pane="gfx">
+          <div class="row"><span>Grafik kalitesi</span><span class="seg" id="opt-gfx"><button data-v="high">Yüksek</button><button data-v="balanced">Dengeli</button><button data-v="battery">Pil</button></span></div>
+          <label class="row"><span>Kalabalık seviyelerde pil modu<small class="opt-sub" id="opt-gfx-auto-sub">Sv.25–40 arası otomatik pil; Sv.41'de seçtiğin ayara döner</small></span><input id="opt-gfx-auto" type="checkbox" checked /></label>
+          <div class="row"><span>Görüş açısı</span><span class="seg" id="opt-cam"><button data-v="steep">Dik</button><button data-v="normal">Normal</button><button data-v="low">Yatay</button></span></div>
+        </div>
+        <div class="menu-pane hidden" data-pane="sound">
+          <div class="row vol-row"><label><input id="opt-sound" type="checkbox" checked /> Ses efektleri</label><input id="opt-sfx-vol" type="range" min="0" max="100" step="5" aria-label="Efekt ses seviyesi" /></div>
+          <div class="row vol-row"><label><input id="opt-music" type="checkbox" checked /> Müzik</label><input id="opt-music-vol" type="range" min="0" max="100" step="5" aria-label="Müzik ses seviyesi" /></div>
+          <label class="row"><span>Müzik oyuna göre değişsin<small class="opt-sub" id="opt-mood">sabah sakin, yoğun saatte hızlı, akşam caz, gece lo-fi</small></span><input id="opt-music-adaptive" type="checkbox" checked /></label>
+        </div>
+        <div class="menu-pane hidden" data-pane="account">
+          <label class="name-field">Marketin adı
+            <span class="name-row"><input id="menu-name" maxlength="20" autocomplete="off" /><button id="menu-name-save">Kaydet</button></span>
+          </label>
+          <button id="advanced-btn" class="ghost small">⚙️ Gelişmiş ayarlar</button>
+          <p class="credits">3D modeller: KayKit — Kay Lousberg (CC0), Kenney (CC0/MIT) · Sesler: Kenney (CC0)</p>
+        </div>
       </div>
     </div>
 

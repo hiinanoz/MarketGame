@@ -283,6 +283,7 @@ export class Venues {
     this.current = null;
     this.el.classList.add('hidden');
     if (!this.game.plaza.open) document.body.classList.remove('in-plaza');
+    this.game.city2d?.backFromVenue(); // 2B şehirden girildiyse sokağa geri çık
   }
 
   resize() {
@@ -341,7 +342,7 @@ export class Venues {
         `<button data-pos="charity" ${ok && charity ? '' : 'disabled'} title="${t('Son 5 günde bir hayır işi yaptıysan')}">❤️ ${t('Hayır işi haberi')}</button>`);
     }
     this.body.innerHTML = `${items || `<p class="note">${t('Şu an burada seni bekleyen bir etkinlik yok.')}</p>`}
-      <div class="biz-btns">${extra.join('')}<button class="primary" data-leave>🚗 ${t('Araca dön')}</button><button data-plaza>🏢 ${t('Plazaya dön')}</button></div>`;
+      <div class="biz-btns">${extra.join('')}<button class="primary" data-leave>🚪 ${t('Sokağa çık')}</button><button data-plaza>🏢 ${t('Plazaya dön')}</button></div>`;
   }
 
   onClick(e) {

@@ -8,7 +8,10 @@ import { CARDS } from './eventcards.js';
 // (need: 'social', ajandada); Hayatım sekmesinde kişiler ve günlük işler (vakit geçir, spor, doktor).
 // Sağlık son dönemde belirleyici: ihmal ve aşırı parti "Erken Veda" sonuna götürebilir (bkz. ending).
 
-const NAMES = [t('Defne'), t('Kerem'), t('Elif'), t('Emir'), t('Zeynep'), t('Can'), t('Ada'), t('Deniz'), t('Mira'), t('Arda'), t('Nehir'), t('Bora')];
+// Eş adayları oyuncunun cinsiyetine göre: kadın oyuncuya erkek, erkek oyuncuya kadın adaylar
+const NAMES_F = [t('Defne'), t('Elif'), t('Zeynep'), t('Ada'), t('Mira'), t('Nehir')];
+const NAMES_M = [t('Kerem'), t('Emir'), t('Can'), t('Arda'), t('Bora'), t('Deniz')];
+const partnerNames = (g) => (g.avatar?.gender === 'f' ? NAMES_M : NAMES_F);
 const TRAITS = [t('mimar, sakin ve düzenli'), t('gazeteci, meraklı ve hızlı'), t('veteriner, hayvanlara düşkün'), t('müzisyen, gece kuşu'), t('avukat, keskin zekâlı'), t('öğretmen, sabırlı ve neşeli')];
 const FRIENDS = [t('Sinan'), t('Tolga'), t('Gökhan'), t('Burcu'), t('Pınar'), t('Ozan')];
 const rnd = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -161,8 +164,8 @@ const L = (n) => (g) => g.level >= n && g.social?.unlocked;
 export const SOCIAL_CARDS = [
   {
     id: 'soc_meet', emoji: '💞', need: 'social', cooldown: 12, when: (g) => L(42)(g) && !S(g).partner,
-    vars: () => {
-      const names = [...NAMES].sort(() => Math.random() - 0.5);
+    vars: (g) => {
+      const names = [...partnerNames(g)].sort(() => Math.random() - 0.5);
       const traits = [...TRAITS].sort(() => Math.random() - 0.5);
       return { a: names[0], b: names[1], c: names[2], ta: traits[0], tb: traits[1], tc: traits[2] };
     },
@@ -195,7 +198,7 @@ export const SOCIAL_CARDS = [
     ],
   },
   {
-    id: 'soc_wedding', emoji: '👰', need: 'social', followup: true, vars: (g) => ({ name: S(g).partner?.name ?? '' }),
+    id: 'soc_wedding', emoji: '💒', need: 'social', followup: true, vars: (g) => ({ name: S(g).partner?.name ?? '' }),
     title: t('Düğün hazırlıkları'),
     text: t('{name} ile düğün tarihi belli. Bütün kasaba davet bekliyor.'),
     choices: [
@@ -215,7 +218,7 @@ export const SOCIAL_CARDS = [
   },
   {
     id: 'soc_baby', emoji: '👶', need: 'social', cooldown: 14, when: (g) => S(g)?.partner?.stage === 'married' && S(g).kids.length < 2 && g.day.day - S(g).partner.since >= 6,
-    vars: () => ({ kid: rnd(NAMES) }),
+    vars: () => ({ kid: rnd([...NAMES_F, ...NAMES_M]) }),
     title: t('Ailenize yeni biri katılıyor!'),
     text: t('Hastane koridorunda saatlerdir yürüyorsun. Sonunda kapı açıldı: adı {kid} olacak.'),
     choices: [

@@ -48,6 +48,15 @@ export class Hud {
     bind('opt-music', 'music', (on) => game.music.setEnabled(on));
     bind('opt-bg', 'background');
     bind('opt-rooms', 'roomsView');
+    bind('opt-gfx-auto', 'gfxAuto', () => game.applyGfx());
+    // Menü sekmeleri: Oyun / Grafik / Ses / Hesap
+    const tabs = document.getElementById('menu-tabs');
+    tabs.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-tab]');
+      if (!b) return;
+      tabs.querySelectorAll('[data-tab]').forEach((x) => x.classList.toggle('on', x === b));
+      this.menu.querySelectorAll('[data-pane]').forEach((p) => p.classList.toggle('hidden', p.dataset.pane !== b.dataset.tab));
+    });
     bind('opt-music-adaptive', 'musicAdaptive', (on) => { game.music.adaptive = on; game.music.react(game); });
     // Ses seviyeleri (0–100 kaydırıcı)
     const vol = (id, key, apply) => {
@@ -100,7 +109,7 @@ export class Hud {
     this.syncSpeedSeg = seg('opt-speed', 'speed', Number, () => this.syncSpeed());
     seg('opt-cam', 'cam');
     // Grafik: renderer açılışta kurulduğu için kaydedip yenile
-    seg('opt-gfx', 'gfx', (v) => v, () => { game.save(); location.reload(); });
+    seg('opt-gfx', 'gfx', (v) => v, () => game.applyGfx());
     this.speedBtn = document.getElementById('speed-btn');
     this.speedBtn.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.speedBtn.addEventListener('click', () => {

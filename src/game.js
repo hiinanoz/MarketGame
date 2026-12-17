@@ -6,6 +6,7 @@ import { Relations } from './relations.js';
 import { Plaza } from './plaza.js';
 import { Venues } from './venues.js';
 import { Drive } from './drive.js';
+import { City2D } from './city2d.js';
 import { News } from './news.js';
 import { Legal } from './legal.js';
 import { Events } from './events.js';
@@ -71,6 +72,7 @@ export class Game {
     let gfxName = 'balanced';
     try { gfxName = JSON.parse(localStorage.getItem('marketgame-options') || '{}').gfx || 'balanced'; } catch { /* gizli mod */ }
     this.gfx = GFX[gfxName] ?? GFX.balanced;
+    this.gfxActive = gfxName;
     this.renderer = new THREE.WebGLRenderer({ antialias: this.gfx.aa, powerPreference: 'default' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.gfx.dpr));
     this.renderer.shadowMap.enabled = this.gfx.shadow > 0;
@@ -99,7 +101,7 @@ export class Game {
     this.fx = new Fx(this.scene);
     this.audio = new Audio();
     // Ayarlar (cihazda saklanır): ses, müzik, 2× hız, menüde arka planda devam
-    this.options = { sound: true, music: true, speed: 1, cam: 'normal', background: false, sfxVol: 0.8, musicVol: 0.6, musicAdaptive: true, gfx: 'balanced', roomsView: true };
+    this.options = { sound: true, music: true, speed: 1, cam: 'normal', background: false, sfxVol: 0.8, musicVol: 0.6, musicAdaptive: true, gfx: 'balanced', gfxAuto: true, roomsView: true };
     try { Object.assign(this.options, JSON.parse(localStorage.getItem('marketgame-options') || '{}')); } catch { /* yok */ }
     if (this.options.fast) this.options.speed = 2; // eski ayar (aç/kapa 2×)
     // Premium: şimdilik test anahtarı (App Store satın alımı gelince platform.entitlement)
@@ -175,6 +177,7 @@ export class Game {
     this.plaza = new Plaza(this);
     this.venues = new Venues(this);
     this.drive = new Drive(this);
+    this.city2d = new City2D(this); // Sv.41+ şehre çık: 2B yukarıdan şehir
     this.news = new News(this);
     this.decor = new Decor(this);
     this.party = new Celebration(this);
@@ -470,6 +473,7 @@ export class Game {
   priceOf(product) {
     let f = this.ads.saleToday ? SALE_DAY.price : 1;
     if (this.campaign.promoActive(product)) f *= CAMPAIGN_PROMO.price;
+    f *= this.campaign.priceFactor(product); // kampanya türü: 1 alana 1 bedava, indirim…
     const base = PRODUCTS[product].price;
     return f === 1 ? base : Math.max(1, Math.round(base * f));
   }
@@ -619,6 +623,36 @@ export class Game {
   }
 
   /** Şehir modu (1.2): holding kurulmuş ve Sv.40 → plaza ofisi ana ekran. */
+  /** Şu an geçerli grafik ayarı: Sv.25–40 arası (ayar açıksa) pil, yoksa seçilen. */
+  get gfxName() {
+    const o = this.options;
+    const [a, b] = GFX.autoBattery;
+    if (o.gfxAuto !== false && this.level >= a && this.level <= b) return 'battery';
+    return o.gfx || 'balanced';
+  }
+
+  /** Grafik ayarını çalışırken uygula (kenar yumuşatma açılışta kurulur, o yeniden başlatınca değişir). */
+  applyGfx() {
+    const name = this.gfxName;
+    if (name === this.gfxActive) return;
+    this.gfxActive = name;
+    const g = GFX[name] ?? GFX.balanced;
+    this.gfx = g;
+    const r = this.renderer;
+    if (r.getPixelRatio() !== Math.min(window.devicePixelRatio, g.dpr)) r.setPixelRatio(Math.min(window.devicePixelRatio, g.dpr));
+    const sh = g.shadow > 0;
+    if (sh !== r.shadowMap.enabled) {
+      r.shadowMap.enabled = sh;
+      this.sun.castShadow = sh;
+      this.scene.traverse((o) => { if (o.material) [].concat(o.material).forEach((m) => { m.needsUpdate = true; }); });
+    }
+    if (sh && this.sun.shadow.mapSize.x !== g.shadow) {
+      this.sun.shadow.mapSize.set(g.shadow, g.shadow);
+      this.sun.shadow.map?.dispose();
+      this.sun.shadow.map = null;
+    }
+  }
+
   get cityMode() {
     return !!this.ceoDesk?.founded && this.level >= CITY_MODE.level;
   }
@@ -995,11 +1029,15 @@ export class Game {
     this.ceoDesk.update();
     this.plaza.update(dt);
     this.venues.update(dt);
+    this.city2d.update(dt);
     if (this.level >= CITY_MODE.level && this.venues.mapLevel !== this.level) {
       this.venues.mapLevel = this.level;
       this.venues.built = false;
       this.venues.buildMap(); // yeni seviyede açılan bulvar binaları
     }
+    this.applyGfx();
+    // Sv.40 geçişi zorunlu: holding kurulmadıysa kurulur (para yetmezse kuruluş kredisi)
+    if (this.level >= CITY_MODE.level && !this.ceoDesk.founded && !this.simulating && !this.paused && !this.viewMode && this.day.phase === 'open') this.ceoDesk.forceFound();
     // Şehir moduna ilk geçiş: plaza açılır, sekreter kendini tanıtır
     if (this.cityMode && !this.plaza.introDone && !this.simulating && !this.paused && !this.viewMode && this.day.phase === 'open') this.ceoDesk.show();
     this.club.update(dt);
@@ -1100,6 +1138,7 @@ export class Game {
   }
 
   updatePlayer(dt) {
+    if (this.city2d?.open) return; // 2B şehirde 3D oyuncu yürümez
     if (this.drive.update(dt)) return; // makam aracı: caddede sürüş
     const p = this.player;
     const m = this.input.move;
@@ -1361,6 +1400,7 @@ export class Game {
   }
 
   render() {
+    if (this.city2d?.open) return this.city2d.draw(); // 2B şehir: 3D çizilmez
     if (this.venues?.open) return this.venues.draw(this.renderer);
     if (this.plaza?.open && this.plaza.patronMode) return; // Patron paneli: 3D çizilmez
     if (this.plaza?.open && this.plaza.built) return this.plaza.render(this.renderer);
