@@ -88,6 +88,7 @@ export class Social {
     if (this.today[id]) return;
     if (id === 'time') {
       this.today.time = true;
+      g.goals?.event('family');
       this.add('family', 8);
       this.add('stress', -6);
       if (this.partner) this.partner.rel = clamp(this.partner.rel + 5);
@@ -101,6 +102,7 @@ export class Social {
       g.fastForward?.(1, `🏋️ ${t('Spor salonu')}`);
     } else if (id === 'doctor') {
       this.today.doctor = true;
+      g.goals?.event('doctor');
       g.spend(SOCIAL.doctor + g.level * 20);
       this.checkup = g.day.day;
       this.add('health', 8);

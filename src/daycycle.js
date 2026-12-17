@@ -110,6 +110,9 @@ export class DayCycle {
     g.news.endOfDay(this.today);      // zamanı gelen haberler yayınlanır
     g.politics.endOfDay(this.today);  // nüfuz, vergi, projeler, seçim
     g.finance.endOfDay(this.today);   // temettü, banka geliri
+    g.baron.endOfDay(this.today);     // gün içi fiyatlar, bakım, parti sayacı
+    g.fate.endOfDay(this.today);      // Erken Veda uyarıları
+    g.tempo.endOfDay(this.today);     // dönem kapısı açıldıysa seviye
     g.life.endOfDay();                // şehir büyür
     // Game Center liderlik tabloları
     platform.score(LEADERBOARDS.companyValue, g.finance.companyValue);

@@ -24,6 +24,9 @@ import { OriginStory, originFx } from './origin.js';
 import { Esnaf } from './esnaf.js';
 import { RoomsView } from './rooms.js';
 import { Social } from './social.js';
+import { Baron } from './baron.js';
+import { Legacy } from './legacy.js';
+import { Tempo } from './tempo.js';
 import { Rating, DirtSystem } from './upkeep.js';
 import { Traffic } from './traffic.js';
 import { Supply, Producer } from './production.js';
@@ -163,6 +166,9 @@ export class Game {
     this.esnaf = new Esnaf(this);
     this.roomsView = new RoomsView(this);
     this.social = new Social(this);
+    this.baron = new Baron(this);     // Sv.66+ finans terminali, sosyete
+    this.fate = new Legacy(this);     // gizli hayat puanları, Miras, anılma, Erken Veda
+    this.tempo = new Tempo(this);     // dönem hedefleri, geç oyun tecrübesi
     this.legal = new Legal(this);
     this.ceoDesk = new CeoDesk(this);
     this.relations = new Relations(this);
@@ -862,13 +868,20 @@ export class Game {
     return originFx(this, key);
   }
 
-  gainXp(n) {
+  /** Gizli hayat puanı (vicdan, miras) — anılma ekranı için. */
+  legacyPoint(axis, n) {
+    this.fate?.point(axis, n);
+  }
+
+  gainXp(n, { decision = false } = {}) {
     if (n <= 0 || this.city?.finished) return; // oyun bitti: seviye artık ilerlemez
     n = Math.max(n, Math.round(n * this.perk('xp')));
+    if (this.tempo) n = this.tempo.scale(n, decision);
     this.xp += n;
     let leveled = false;
     // Sv.100 ancak şehrin tamamı alınınca (Kasabanın Hakimi)
     while (LEVELS[this.level] !== undefined && this.level < 99 && this.xp >= LEVELS[this.level]) {
+      if (this.tempo?.blocks(this.level + 1)) break; // dönem hedefleri tamamlanmadan 66 / 85 yok
       this.level++;
       leveled = true;
     }
@@ -991,6 +1004,7 @@ export class Game {
     if (this.cityMode && !this.plaza.introDone && !this.simulating && !this.paused && !this.viewMode && this.day.phase === 'open') this.ceoDesk.show();
     this.club.update(dt);
     this.esnaf.update();
+    this.baron.update(dt);
     this.roomsView.update(dt);
     this.legal.update();
     this.timers.goals = (this.timers.goals ?? 0) - dt;
@@ -1401,6 +1415,9 @@ export class Game {
       origin: this.origin ?? null,
       esnaf: this.esnaf.serialize(),
       social: this.social.serialize(),
+      baron: this.baron.serialize(),
+      fate: this.fate.serialize(),
+      tempo: this.tempo.serialize(),
       originFamily: this.originFamily ?? null,
       playerName: this.playerName ?? '',
     };
@@ -1488,6 +1505,9 @@ export class Game {
     this.origin = data.origin ?? null;
     this.esnaf.restore(data.esnaf);
     this.social.restore(data.social);
+    this.baron.restore(data.baron);
+    this.fate.restore(data.fate);
+    this.tempo.restore(data.tempo);
     this.originFamily = data.originFamily ?? null;
     this.playerName = data.playerName ?? '';
     this.decor.afterLoad();

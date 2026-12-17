@@ -7,7 +7,7 @@ import { formatMoney } from './hud.js';
 // Bugün · İşletmeler · Kulüp · Siyaset · Hayatım · Haberler, altta markete/şehre/ofise git.
 // 3D çizilmez (game.render atlar). "🏢 Ofis" eski 3D plazayı açar (options.hub = 'office').
 
-const TABS = ['today', 'biz', 'club', 'politics', 'life', 'news'];
+const TABS = ['today', 'market', 'society', 'biz', 'club', 'politics', 'life', 'legacy', 'news'];
 
 export class PatronPanel {
   constructor(game) {
@@ -78,6 +78,7 @@ export class PatronPanel {
     if (g.social) for (const x of g.social.meters()) m.push(x);
     if (g.politics?.started || g.legal.risk > 0) m.push(['⚖️', g.legal.levelText, t('Hukuki risk')]);
     if (g.club?.unlocked) m.push(['⚽', `${g.club.position}.`, t(CLUB.leagues[g.club.tier].name)]);
+    if (g.baron?.unlocked) m.push(['🥂', Math.round(g.baron.party), t('Parti')]);
     return m;
   }
 
@@ -101,9 +102,14 @@ export class PatronPanel {
       club: `⚽ ${t('Kulüp')}`,
       politics: `🗳️ ${t('Siyaset')}`,
       life: `👤 ${t('Hayatım')}`,
+      market: `📈 ${t('Piyasa')}`,
+      society: `🥂 ${t('Sosyete')}`,
+      legacy: `📜 ${t('Miras')}`,
       news: `📰 ${t('Haberler')}`,
     };
-    const shown = TABS.filter((k) => (k !== 'club' || g.club?.unlocked) && (k !== 'politics' || g.politics?.unlocked));
+    const shown = TABS.filter((k) => (k !== 'club' || g.club?.unlocked) && (k !== 'politics' || g.politics?.unlocked)
+      && (!['market', 'society'].includes(k) || g.baron?.unlocked) && (k !== 'legacy' || g.fate?.unlocked));
+    if (!shown.includes(this.tab)) this.tab = 'today';
     this.tabsEl.innerHTML = shown.map((k) => `<button data-tab="${k}" class="${this.tab === k ? 'on' : ''}">${label[k]}</button>`).join('');
   }
 
@@ -114,7 +120,7 @@ export class PatronPanel {
     if (this.tab === 'today') {
       const cards = g.events.agendaHtml('ceo');
       const intro = !g.plaza.patronIntro ? `<div class="pt-card intro"><b>📱 ${t('Patron telefonu')}</b><p>${t('Artık bir patronsun. Günün kararları burada sırayla düşer; mekâna gitmen gerekenlerde şoför seni götürür. Markete ya da şehre istediğin an inebilirsin.')}</p><button data-act="introok">${t('Anladım')}</button></div>` : '';
-      html = intro + (cards || `<p class="note">${g.day.phase === 'open' ? t('Bugünün gündemi tamam. Yarın yeni konular gelecek.') : t('Gece: gündem sabah açılır.')}</p>`);
+      html = intro + (g.tempo?.html() ?? '') + (cards || `<p class="note">${g.day.phase === 'open' ? t('Bugünün gündemi tamam. Yarın yeni konular gelecek.') : t('Gece: gündem sabah açılır.')}</p>`);
       if (g.events.log.length) html += `<h4>📜 ${t('Bugün ne yaptın')}</h4>${g.ceoDesk.logHtml(6)}`;
     } else if (this.tab === 'biz') {
       html = `${g.ceoDesk.dossierHtml()}<div class="pt-row"><button data-act="tablet">💼 ${t('Tableti aç')}</button><button data-act="bank">🏦 ${t('Banka')}</button></div>`;
@@ -139,12 +145,20 @@ export class PatronPanel {
       }
     } else if (this.tab === 'life') {
       html = g.social.html();
+    } else if (this.tab === 'market') {
+      html = g.baron.marketHtml();
+    } else if (this.tab === 'society') {
+      html = g.baron.societyHtml();
+    } else if (this.tab === 'legacy') {
+      html = g.fate.html();
     } else if (this.tab === 'news') html = g.plaza.tvHtml();
     if (soft && html === this.lastBody) return;
     this.lastBody = html;
     const sc = this.body.scrollTop;
     this.body.innerHTML = html;
     this.body.scrollTop = sc;
+    this.body.classList.toggle('dark', this.tab === 'market');
+    if (this.tab === 'market') g.baron.drawChart(this.body);
     if (soft) this.renderTabs();
   }
 
@@ -229,6 +243,11 @@ export class PatronPanel {
       this.renderTop();
       return this.renderBody();
     }
+    if (g.baron.click(b) || g.fate.click(b)) {
+      g.audio.play('click', 0.5);
+      this.renderTop();
+      return this.renderBody();
+    }
     const act = b.dataset.act;
     if (!act) return;
     g.audio.play('click', 0.5);
@@ -237,6 +256,7 @@ export class PatronPanel {
     if (act === 'finish') { g.finishDay(); return this.render(); }
     if (act === 'tablet') return g.holding.open('biz');
     if (act === 'bank') return g.holding.open('bank');
+    if (act === 'fin') return g.holding.open('fin');
     if (act === 'club') return g.club.open();
     if (act === 'politics') return g.politics.open();
     if (act === 'quests') return document.getElementById('quest-btn').click();

@@ -44,6 +44,7 @@ export class Events {
     if (need === 'politics') return !!g.politics?.started;
     if (need === 'club') return !!(g.club?.unlocked && g.club.involved);
     if (need === 'social') return !!g.social?.unlocked;
+    if (need === 'baron') return !!g.baron?.unlocked;
     return true;
   }
 
@@ -266,6 +267,7 @@ export class Events {
         this.active.splice(this.active.indexOf(entry), 1);
         if (!auto) {
           g.goals?.event('decide');
+          g.tempo?.onDecision();
           const d = this.domainOf(card);
           this.interest[d] = (this.interest[d] ?? 0) * 0.95 + 1; // yakın seçimler daha ağır
         }
@@ -492,6 +494,7 @@ export class Events {
       /** Gizli hukuki risk (oyuncu yalnızca yönünü görür). */
       risk(n) {
         g.legal?.add(n);
+        if (n > 0) g.legacyPoint?.('conscience', -n / 6); // usulsüzlük vicdandan yer
         if (n > 0) summary.push(`⚖️ ${t('hukuki risk ↑')}`);
         else if (n < 0) summary.push(`⚖️ ${t('hukuki risk ↓')}`);
       },

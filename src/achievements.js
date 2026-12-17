@@ -28,7 +28,7 @@ export const ACHIEVEMENTS = [
   { id: 'own_bank', name: t('Kendi bankan'), emoji: '🏦', check: (g) => !!g.finance.bank },
   { id: 'ipo', name: t('Halka arz'), emoji: '🔔', check: (g) => g.finance.ipo },
   { id: 'bargain', name: t('Pazarlıkçı'), emoji: '🤝', check: (g) => g.city.props.some((p) => p.owned && p.paid <= p.basePrice() * 0.76) },
-  { id: 'ruler', name: t('Kasabanın Hakimi'), emoji: '🏆', check: (g) => g.city.finished },
+  { id: 'ruler', name: t('Kasabanın Hakimi'), emoji: '🏆', check: (g) => g.city.finished && !g.fate?.dead },
 ];
 
 export class Achievements {

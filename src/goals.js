@@ -78,6 +78,10 @@ export class Goals {
       if (g.finance?.invest) boss.push({ type: 'stockbuy', target: 1 });
       if (g.finance?.bank) boss.push({ type: 'capital', target: 1 });
       if (L >= CITY.fromLevel) boss.push({ type: 'offer', target: 1 });
+      // Dönem 3–4: sosyete, aile, sağlık, miras
+      if (era >= 3 && g.baron?.unlocked) boss.push({ type: 'society', target: 1 });
+      if (g.social?.unlocked) boss.push({ type: era >= 4 ? 'doctor' : 'family', target: 1 });
+      if (era >= 4) boss.push({ type: 'legacy', target: 1 });
     }
     const take = (list) => list.splice(Math.floor(Math.random() * list.length), 1)[0];
     const picked = [];
@@ -294,6 +298,10 @@ export function questText(q) {
     case 'build': return t('Bir konut inşaatı başlat');
     case 'venue': return t('Şehirde bir mekâna git');
     case 'stockbuy': return t('Borsada hisse al');
+    case 'society': return t('Bir sosyete etkinliğine katıl');
+    case 'family': return t('Ailenle vakit geçir');
+    case 'doctor': return t('Doktor kontrolüne git');
+    case 'legacy': return t('Burs ver ya da vakfa katkı yap');
     case 'capital': return t('Bankana sermaye koy');
     case 'offer': return t('Bir şehir mülküne teklif ver');
     default: return q.type;
@@ -301,5 +309,5 @@ export function questText(q) {
 }
 
 export function questEmoji(q) {
-  return { customers: '🧑‍🤝‍🧑', revenue: '💵', cash: '💰', buy: '🟩', sell: PRODUCTS[q.product]?.emoji ?? '📦', stock: '📦', campaign: '📢', online: '🌐', rating: '⭐', decide: '🗂️', expand: '🏗️', build: '🏠', venue: '🚗', stockbuy: '📈', capital: '🏦', offer: '🤝' }[q.type] ?? '🎯';
+  return { customers: '🧑‍🤝‍🧑', revenue: '💵', cash: '💰', buy: '🟩', sell: PRODUCTS[q.product]?.emoji ?? '📦', stock: '📦', campaign: '📢', online: '🌐', rating: '⭐', decide: '🗂️', expand: '🏗️', build: '🏠', venue: '🚗', stockbuy: '📈', capital: '🏦', offer: '🤝', society: '🥂', family: '🏡', doctor: '🩺', legacy: '📜' }[q.type] ?? '🎯';
 }

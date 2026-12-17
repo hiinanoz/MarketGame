@@ -107,7 +107,10 @@ export class City {
 
   get grade() {
     const d = this.finishDay ?? this.game.day.day;
-    return CITY.grades.find(([max]) => d <= max)[1];
+    const g = CITY.grades.find(([max]) => d <= max)[1];
+    // Erken veda: en fazla C
+    if (this.game.fate?.dead && ['S', 'A', 'B'].includes(g)) return 'C';
+    return g;
   }
 
   showFinal() {
@@ -118,9 +121,9 @@ export class City {
     const wins = P.history.filter((h) => h.won).length;
     const hours = Math.floor((g.stats.playTime ?? 0) / 3600);
     const mins = Math.floor(((g.stats.playTime ?? 0) % 3600) / 60);
-    document.getElementById('final-body').innerHTML = `
+    document.getElementById('final-body').innerHTML = `${g.fate?.memorialHtml() ?? ''}
       <div class="final-grade">${this.grade}</div>
-      <p class="final-title">👑 ${t('Kasabanın Hakimi')}</p>
+      <p class="final-title">${g.fate?.dead ? `⚡ ${t('Erken Veda')}` : `👑 ${t('Kasabanın Hakimi')}`}</p>
       <div class="stats">
         <div><span>📅 ${t('Oyun günü')}</span><b>${this.finishDay}</b></div>
         <div><span>⏱️ ${t('Oynama süresi')}</span><b>${t('{h} saat {m} dk', { h: hours, m: mins })}</b></div>

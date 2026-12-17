@@ -1009,3 +1009,35 @@ export const SOCIAL = { fromLevel: 40, partnerFrom: 42, gift: 800, doctor: 1500,
 // Plan 2.0 §4 · Karar motoru: ilgi ağırlığı (sık seçilen alanın kartları daha sık), Baron döneminde
 // siyaset/kulüp kartları seyrekleşir.
 export const DECISIONS = { interestMin: 0.7, interestMax: 1.6, baronLevel: 66, baronCivic: 0.6 };
+
+// ---- Plan 2.0 §8 · Baron dönemi (Sv.66–85): finans terminali, kaldıraç, güç oyunları, sosyete ----
+export const BARON = {
+  fromLevel: 66,
+  levs: [1, 2, 5, 10],
+  sizes: [0.05, 0.1, 0.25],     // pozisyon teminatı: nakdin oranı
+  minMargin: 10000,
+  intraVol: 0.006,              // gün içi fiyat oynaklığı (her saniye)
+  maxDrift: 0.2,
+  marginCall: 0.6,              // zarar teminatın %60'ı → teminat çağrısı, %100 → tasfiye
+  rumor: { cost: 20000, drop: [0.08, 0.14], risk: 12 },
+  insider: { boost: 0.1, risk: 15 },
+  takeover: { from: 35, premium: 1.3 },
+  partyDecay: 1.5,              // parti sayacı günlük erime
+  societyCooldown: 3,           // aynı etkinlik en erken kaç günde bir
+};
+
+// ---- Plan 2.0 §9–10 · Miras dönemi (Sv.85+), anılma ve Erken Veda ----
+export const LEGACY = {
+  fromLevel: 85,
+  foundation: { cost: 400000, legacy: 18, conscience: 6 },
+  university: { cost: 1500000, legacy: 32, conscience: 8 },
+  scholarship: { cost: 60000, legacy: 4, conscience: 3 },
+  early: { from: 80, to: 85, warnAt: 40, deathAt: 60, chance: 0.35, warnGap: 3 },
+};
+
+// ---- Plan 2.0 §7 · Tempo: dönem hedefleri (tamamlanmadan 66 ve 85'e geçilmez), geç oyunda tecrübe ----
+export const TEMPO = {
+  gates: [66, 85],
+  lateXp: 0.5,                  // Sv.66+ pasif tecrübe (ciro, müşteri, alım) çarpanı
+  decisionXp: 0.035,            // Sv.66+ her karar: seviye aralığının bu kadarı
+};
