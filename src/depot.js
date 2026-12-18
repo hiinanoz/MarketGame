@@ -112,7 +112,6 @@ export class Depot {
       }
       truck.cargo.push(product);
     }
-    this.game.audio.play('cash');
     return total;
   }
 
@@ -257,7 +256,7 @@ class Truck {
             this.game.money += this.game.supply.costOf(product);
             this.game.hud.setMoney(this.game.money);
           }
-          this.game.audio.play('drop', 0.3);
+          this.game.audio.playAt('drop', from, 0.3);
         } else {
           this.state = 'leaving';
         }
@@ -354,6 +353,7 @@ class OrderPanel {
     const spent = this.depot.order(this.qty);
     if (spent) {
       this.game.hud.toast(t('🚚 Sipariş verildi'));
+      this.game.audio.play('cash');
       this.qty = {};
       this.render();
     }

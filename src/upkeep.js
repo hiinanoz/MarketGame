@@ -104,7 +104,7 @@ export class DirtSystem {
     if (spot.progress >= 1) {
       this.remove(spot);
       this.game.rating.add(RATING.cleaned);
-      this.game.audio.play('pick', 0.4);
+      this.game.audio.playAt('pick', spot.mesh.position, 0.4);
       return true;
     }
     return false;

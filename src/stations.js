@@ -167,7 +167,7 @@ export class Shelf {
         this.relayout();
       },
     });
-    this.game.audio.play('drop');
+    this.game.audio.playAt('drop', char.position);
     return true;
   }
 
@@ -176,7 +176,7 @@ export class Shelf {
     const mesh = this.stock.pop();
     if (!mesh) return false;
     char.receive(mesh, this.product);
-    this.game.audio.play('pick', 0.5);
+    this.game.audio.playAt('pick', char.position, 0.5);
     return true;
   }
 
@@ -371,7 +371,7 @@ export class Pallet {
     // Görünmeyen stok varsa yığını yeniden doldur
     if (this.stock >= VISIBLE_PER_PALLET && this.crates.length < VISIBLE_PER_PALLET) this.syncVisual();
     this.redraw();
-    this.game.audio.play('pick');
+    this.game.audio.playAt('pick', char.position);
     return true;
   }
 }
@@ -416,7 +416,7 @@ export class ReturnSpot {
       const got = char.take(e.product);
       if (!got) continue;
       pal.takeBack(got.mesh);
-      this.game.audio.play('drop');
+      this.game.audio.playAt('drop', char.position);
       return true;
     }
     return false;
@@ -581,7 +581,7 @@ export class Checkout {
           });
           const from = new THREE.Vector3(this.x - 0.2, 1.2, this.z);
           this.cash.add(price, from);
-          this.game.audio.play('cash', 0.6);
+          this.game.audio.playAt('cash', from, 0.6);
         },
       });
       this.game.stats.sold++;
@@ -772,7 +772,7 @@ export class UnlockPad {
       this.game.fx.fly(b, null, new THREE.Vector3(this.x, 0.1, this.z), {
         duration: 0.25, arc: 0.8, scaleTo: new THREE.Vector3(0.4, 0.4, 0.4),
       });
-      this.game.audio.play('pay', 0.25);
+      this.game.audio.playAt('pay', player.position, 0.25);
     }
     this.redraw();
     return this.remaining <= 0;

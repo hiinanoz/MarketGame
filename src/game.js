@@ -19,7 +19,7 @@ import { World } from './world.js';
 import { Character } from './character.js';
 import { Shelf, Checkout, UnlockPad, ReturnSpot } from './stations.js';
 import { Customer, Cashier, Stocker, Cleaner, Manager, Guard, Advertiser, Valet } from './actors.js';
-import { MANAGER, zoneOf, SALE_DAY, CAMPAIGN_PROMO, PREMIUM, GFX, GM } from './config.js';
+import { MANAGER, zoneOf, SALE_DAY, CAMPAIGN_PROMO, PREMIUM, GFX, GM, WORLD_SFX } from './config.js';
 import { OriginStory, originFx } from './origin.js';
 import { Esnaf } from './esnaf.js';
 import { RoomsView } from './rooms.js';
@@ -101,6 +101,7 @@ export class Game {
     this.nav = new Nav({ minX: -57, maxX: 31, minZ: -30, maxZ: 21 });
     this.fx = new Fx(this.scene);
     this.audio = new Audio();
+    this.audio.level = (pos) => this.worldSoundLevel(pos);
     // Ayarlar (cihazda saklanır): ses, müzik, 2× hız, menüde arka planda devam
     this.options = { sound: true, music: true, speed: 1, cam: 'normal', background: false, sfxVol: 0.8, musicVol: 0.6, musicAdaptive: true, gfx: 'balanced', gfxAuto: true, roomsView: true };
     try { Object.assign(this.options, JSON.parse(localStorage.getItem('marketgame-options') || '{}')); } catch { /* yok */ }
@@ -478,6 +479,24 @@ export class Game {
     return f === 1 ? base : Math.max(1, Math.round(base * f));
   }
 
+  /**
+   * Dünya seslerinin şiddeti (0..1): ofis/panel/plaza/mekân açıkken susar, oyuncudan
+   * WORLD_SFX.near metreden sonra kısılır, far metrede tamamen biter.
+   */
+  worldSoundLevel(pos) {
+    if (this.simulating || this.plaza?.open || this.venues?.open || this.ceoDesk?.open) return 0;
+    const now = performance.now();
+    if (now - (this._uiCheckT ?? 0) > 250) {
+      this._uiCheckT = now;
+      this._uiOpen = !!document.querySelector('.overlay:not(.hidden), .sheet:not(.hidden), .plaza:not(.hidden)');
+    }
+    if (this._uiOpen) return 0;
+    const p = this.player.position;
+    const d = Math.hypot(pos.x - p.x, pos.z - p.z);
+    const { near, far } = WORLD_SFX;
+    return d <= near ? 1 : d >= far ? 0 : 1 - (d - near) / (far - near);
+  }
+
   earn(amount, pos) {
     this.money += amount;
     this.goals.event('revenue', amount);
@@ -485,7 +504,7 @@ export class Game {
     this.hud.setMoney(this.money);
     this.hud.bump();
     this.fx.floatText(pos, `+$${amount}`);
-    this.audio.play('coin');
+    this.audio.playAt('coin', pos);
   }
 
   spend(amount, pos) {

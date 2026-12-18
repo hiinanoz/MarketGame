@@ -138,7 +138,7 @@ export class Life {
       if (Math.random() > f.known) continue;
       const good = f.mood + (Math.random() - 0.5) * 0.9 > 0;
       c.talk(this.line(good), good, p);
-      if (Math.random() < 0.5) g.audio.play(good ? 'coin' : 'error', 0.25);
+      if (Math.random() < 0.5) g.audio.playAt(good ? 'coin' : 'error', c.position, 0.25);
       return;
     }
   }

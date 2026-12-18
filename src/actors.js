@@ -280,7 +280,7 @@ export class Customer extends Character {
     this.setBubble('😳');
     this.game.rating.add(THEFT.caught);
     this.game.hud.toast(t('👮 Hırsız yakalandı!'));
-    this.game.audio.play('unlock', 0.6);
+    this.game.audio.playAt('unlock', this.position, 0.6);
     this.walkOut();
   }
 

@@ -1063,3 +1063,7 @@ export const TEMPO = {
   lateXp: 0.5,                  // Sv.66+ pasif tecrübe (ciro, müşteri, alım) çarpanı
   decisionXp: 0.035,            // Sv.66+ her karar: seviye aralığının bu kadarı
 };
+
+// Market dünya sesleri (kasa, raf, depo…): oyuncudan near metreye kadar tam, far metrede susar;
+// ofis/panel/plaza açıkken hiç çalmaz (game.worldSoundLevel).
+export const WORLD_SFX = { near: 14, far: 34 };

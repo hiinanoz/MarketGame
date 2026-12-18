@@ -57,6 +57,15 @@ export class Audio {
     }));
   }
 
+  /**
+   * Dünyada bir yerde olan ses (market kasası, raf, depo…): `level(pos)` 0..1 döner —
+   * panel/ofis/plaza açıkken ya da oyuncu uzaktayken 0 (game.js → worldSoundLevel).
+   */
+  playAt(name, pos, volume = 1) {
+    const k = pos && this.level ? this.level(pos) : 1;
+    if (k > 0.03) this.play(name, volume * k);
+  }
+
   play(name, volume = 1) {
     if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
     const now = this.ctx.currentTime;
