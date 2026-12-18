@@ -36,6 +36,8 @@ export class Club {
     this.seasonDone = {};      // bu sezon yapılan gelir işleri
     this.penalty = 0;          // puan silme cezası (bu sezon)
     this.last = null;          // son sezon özeti
+    this.gifts = {};           // bağış türü → son yapıldığı gün
+    this.giftTotal = 0;        // taraftara / topluma yapılan bağışlar toplamı
     this.unseen = 0;
     this.btn = document.getElementById('club-btn');
     this.btn.addEventListener('pointerdown', (e) => e.stopPropagation());
@@ -126,7 +128,62 @@ export class Club {
     this.game.save();
   }
 
-  /** Sponsorluk ödemeleri birikince yönetim kuruluna davet (kendi cebinden bağış yok). */
+  /** Bağışın bugünkü maliyeti (seviyeyle büyür). */
+  giftCost(gift) {
+    return Math.round((gift.cost + gift.perLevel * Math.max(0, this.game.level - CLUB.fromLevel)) / 100) * 100;
+  }
+
+  /** Bağış ne zaman tekrar yapılabilir (0 = şimdi). */
+  giftWait(gift) {
+    const last = this.gifts[gift.id];
+    if (last === undefined) return 0;
+    return Math.max(0, last + gift.every - this.game.day.day);
+  }
+
+  /** Taraftara / topluma bağış: para senden, taraftar sevgisi + halk + nüfuz; yönetim kurulu davetine sayılır. */
+  give(id) {
+    const g = this.game;
+    const gift = CLUB.gifts.find((x) => x.id === id);
+    if (!gift || this.giftWait(gift) > 0) return;
+    const cost = this.giftCost(gift);
+    if (g.money < cost) return;
+    g.money -= cost;
+    g.hud.setMoney(g.money);
+    this.gifts[id] = g.day.day;
+    this.donated += cost;
+    this.giftTotal += cost;
+    const E = g.events.effects({}, { fixed: true });
+    E.fans(gift.fans);
+    if (gift.happy && g.politics?.started) E.happy(gift.happy);
+    if (gift.influence && g.politics?.started) E.influence(gift.influence);
+    if (gift.club) E.clubCash(Math.round(cost * gift.club));
+    if (gift.strength) {
+      this.strength = Math.min(CLUB.transfer.max, this.strength + gift.strength);
+      E.note(`💪 ${t('takım gücü +{n}', { n: gift.strength })}`);
+    }
+    if (g.news) g.news.lastCharity = g.day.day; // olumlu "hayır işi" haberi yapılabilir
+    g.audio.play('coin');
+    g.hud.toast(`${gift.e} ${t(gift.n)} · ${E.summary.join(' · ')}`);
+    this.checkBoard();
+    g.save();
+  }
+
+  /** Kulüp kasasına doğrudan bağış (her CLUB.fansPer = +1 taraftar sevgisi). */
+  donate(n) {
+    const g = this.game;
+    if (!(n > 0) || g.money < n) return;
+    g.money -= n;
+    g.hud.setMoney(g.money);
+    this.donated += n;
+    this.addCash(n, 'bağış');
+    this.fans = Math.min(100, this.fans + Math.max(1, Math.round(n / CLUB.fansPer)));
+    g.audio.play('coin');
+    g.hud.toast(`💝 ${t('Kulüp kasasına ${n} bağışladın', { n: formatMoney(n) })}`);
+    this.checkBoard();
+    g.save();
+  }
+
+  /** Sponsorluk ve bağışlar birikince yönetim kuruluna davet. */
   checkBoard() {
     const g = this.game;
     if (this.role !== 'fan' || this.sponsorPaid + this.donated < CLUB.boardAt) return;
@@ -504,9 +561,10 @@ export class Club {
     parts.push(`<p class="note">${this.isMatchDay ? `🏟️ ${t('Bugün maç günü!')}` : t('Maçlar {n} günde bir oynanır.', { n: CLUB.matchEvery })}${this.results.length ? ` · ${t('Son maçlar')}: ${this.results.slice(0, 3).map((r) => `${r.gf}–${r.ga} ${r.opp}`).join(' · ')}` : ''}</p>`);
     parts.push(`<div class="biz-row"><span>👕 ${t('Forma sponsorluğu')}</span><b>${this.sponsor ? t('var') : t('+%{n} müşteri', { n: Math.round((CLUB.sponsor.customers - 1) * 100) })}</b><button data-sponsor>${this.sponsor ? t('Bitir') : t('Başla ${n}/gün', { n: formatMoney(this.sponsorCost()) })}</button></div>
       <p class="note">${t('Sponsorluk markete reklamdır: ödemen kulüp kasasına girer. Sponsor ya da yönetimdeysen maç günleri markete {n} fazla müşteri gelir.', { n: t('%{n}', { n: Math.round((CLUB.matchCustomers - 1) * 100) }) })}</p>`);
+    parts.push(this.giftsHtml());
     if (this.role === 'fan') {
       const pct = Math.min(100, Math.round(((this.sponsorPaid + this.donated) / CLUB.boardAt) * 100));
-      parts.push(`<p class="note">${t('Toplam ${n} sponsorluktan sonra yönetim kuruluna davet edilirsin (siyasette kalıcı nüfuz).', { n: formatMoney(CLUB.boardAt) })}</p><div class="progress"><i style="width:${pct}%"></i></div>`);
+      parts.push(`<p class="note">${t('Sponsorluk ve bağışların toplamı ${n} olunca yönetim kuruluna davet edilirsin (siyasette kalıcı nüfuz).', { n: formatMoney(CLUB.boardAt) })} <b>$${formatMoney(this.sponsorPaid + this.donated)} / $${formatMoney(CLUB.boardAt)}</b></p><div class="progress"><i style="width:${pct}%"></i></div>`);
     } else if (this.role === 'board') {
       const d = this.daysToElection;
       const when = d === 0 ? t('bugün') : t('{n} gün sonra', { n: d });
@@ -531,6 +589,24 @@ export class Club {
     this.body.innerHTML = parts.join('');
   }
 
+  giftsHtml() {
+    const m = this.game.money;
+    const cards = CLUB.gifts.map((gf) => {
+      const cost = this.giftCost(gf);
+      const wait = this.giftWait(gf);
+      const fx = [`📣 +${gf.fans}`, gf.happy ? `🙂 +${gf.happy}` : '', gf.strength ? `💪 +${gf.strength}` : ''].filter(Boolean).join(' ');
+      return `<button class="gift" data-gift="${gf.id}" ${wait || m < cost ? 'disabled' : ''}>
+        <span class="gift-e">${gf.e}</span><b>${t(gf.n)}</b><small>${t(gf.d)}</small>
+        <span class="gift-foot"><span class="gift-fx">${fx}</span><i>${wait ? t('{n} gün sonra', { n: wait }) : `$${formatMoney(cost)}`}</i></span></button>`;
+    }).join('');
+    const cash = CLUB.donations.map((n) => `<button data-donate="${n}" ${m < n ? 'disabled' : ''}>💵 $${formatMoney(n)}</button>`).join('');
+    return `<div class="club-gifts" id="club-gifts"><h4>💝 ${t('Bağışlar')}</h4>
+      <p class="note">${t('Taraftara ve gençlere yapılan bağışlar seni sevdirir: taraftar sevgisi bilet, forma ve başkanlık seçimini etkiler, kasabalılar sokakta seni över.')}</p>
+      <div class="gift-grid">${cards}</div>
+      <div class="gift-cash"><span>🏦 ${t('Kulüp kasasına bağış')}</span>${cash}</div>
+      ${this.giftTotal ? `<p class="note">${t('Bugüne kadar taraftara bağışın: ${n}', { n: formatMoney(this.giftTotal) })}</p>` : ''}</div>`;
+  }
+
   onClick(e) {
     if (e.target.closest('[data-close]')) return this.close();
     if (this.game.events.handleAgendaClick(e)) return this.render();
@@ -542,12 +618,14 @@ export class Club {
     if (d.buy) this.buyPlayer(d.buy);
     if (d.coach !== undefined) this.changeCoach();
     if (d.candidate !== undefined) this.declareCandidacy();
+    if (d.gift) this.give(d.gift);
+    if (d.donate) this.donate(Number(d.donate));
     this.render();
   }
 
   serialize() {
-    const { sponsor, donated, role, fans, strength, season, played, table, results, history, candidate, tier, cash, income, sponsorPaid, terms, europe, bought, seasonDone, penalty, last } = this;
-    return { sponsor, donated, role, fans, strength, season, played, table, results, history, candidate, tier, cash, income, sponsorPaid, terms, europe, bought, seasonDone, penalty, last };
+    const { sponsor, donated, role, fans, strength, season, played, table, results, history, candidate, tier, cash, income, sponsorPaid, terms, europe, bought, seasonDone, penalty, last, gifts, giftTotal } = this;
+    return { sponsor, donated, role, fans, strength, season, played, table, results, history, candidate, tier, cash, income, sponsorPaid, terms, europe, bought, seasonDone, penalty, last, gifts, giftTotal };
   }
 
   restore(d) {
@@ -569,5 +647,7 @@ export class Club {
     this.seasonDone ??= {};
     this.sponsorPaid ??= 0;
     this.penalty ??= 0;
+    this.gifts ??= {};
+    this.giftTotal ??= 0;
   }
 }

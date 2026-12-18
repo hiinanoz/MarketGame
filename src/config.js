@@ -164,7 +164,7 @@ export const PARKING = {
 };
 export const VALET_SPOT = [-12.9, 14.0];
 export const WALK_IN_CAP = 12;   // aynı anda en fazla yaya müşteri
-export const ROAD_SPAN = { west: -150, east: 170 }; // ana cadde ve arka yolun uçları
+export const ROAD_SPAN = { west: -157, east: 170 }; // ana cadde ve arka yolun uçları (Batı/Doğu bulvarı; yol ağı roads.js)
 export const BACK_ROAD_Z = -32;   // toptancı kamyonlarının yolu
 
 // Reyonlar: masa konumu. Müşteri masanın önünde (+z) durur, yükseltme alanı arkasında (−z).
@@ -683,7 +683,7 @@ export const CEO = {
   holdingBonus: 1.05,    // tüm işletmelere verim
   maxCards: 6,           // günde en fazla kart (2–3'ten başlar, işletme arttıkça artar)
   expireShare: 0.15,     // kartın cevap süresi: günün ~%15'i (~2 saat), dolunca varsayılan seçenek
-  cooldownDays: 10,      // aynı kart en erken bu kadar gün sonra tekrar
+  cooldownDays: 14,      // aynı kart en erken bu kadar gün sonra tekrar (ayrıca yeni kartlar öne çıkar: events.planDay)
   scaleDiv: 400000,      // para etkileri şirket değeri / bu sayı kadar büyür (en az 1×)
   scaleMax: 5,           // çarpanın üst sınırı (büyük projeler `fixed: true` ile hiç çarpılmaz)
 };
@@ -695,7 +695,7 @@ export const GFX = {
   balanced: { fps: 30, dpr: 1.5, shadow: 1024, aa: true },
   battery: { fps: 30, dpr: 1, shadow: 0, aa: false },
   idleFps: 2,            // menü/panel/gün tamamlama açıkken (sahne duruyor) saniyedeki çizim
-  autoBattery: [25, 40], // bu seviyeler arası (kalabalık market) otomatik pil modu; ayarlardan kapatılabilir
+  autoBattery: [25, 999], // Sv.25'ten itibaren (kalabalık market, 3D şehir) otomatik pil modu; ayarlardan kapatılabilir
 };
 /** Haritadaki bölüm: market salonları ve depo (müdür hız bonusu için). */
 export function zoneOf(x, z) {
@@ -857,9 +857,19 @@ export const POLITICS = {
 export const CLUB = {
   fromLevel: 40,
   sponsor: { cost: 400, perLevel: 20, customers: 1.04, fans: 0.6, influence: 0.6 }, // günlük
-  donations: [5000, 20000, 60000],
-  fansPer: 2500,          // bu kadar bağış = +1 taraftar sevgisi
-  boardAt: 60000,         // toplam sponsorluk ödemesi → yönetim kuruluna davet
+  donations: [5000, 20000, 60000], // kulüp kasasına doğrudan bağış seçenekleri
+  fansPer: 2500,          // kasaya bu kadar bağış = +1 taraftar sevgisi
+  boardAt: 60000,         // toplam sponsorluk + bağış → yönetim kuruluna davet
+  // Taraftara / topluma bağışlar (kulüp panelinde 💝 Bağışlar): maliyet = cost + perLevel × (Sv − 40);
+  // every: kaç günde bir yapılabilir; fans/happy/influence etkiler; club: kasaya giren pay; strength: takım gücü
+  gifts: [
+    { id: 'students', e: '🎒', n: 'Lise öğrencilerine deplasman bileti', d: 'Okulun 40 öğrencisi deplasmana senin sayende gider', cost: 3000, perLevel: 50, every: 2, fans: 4, happy: 1, influence: 1, club: 1 },
+    { id: 'bus', e: '🚌', n: 'Taraftar otobüsü desteği', d: 'Deplasman yol ücretini sen karşılarsın', cost: 5000, perLevel: 70, every: 2, fans: 6, influence: 1, club: 0 },
+    { id: 'kids', e: '🧒', n: 'Mahalle çocuklarına futbol okulu', d: 'Antrenör ve saha kirası bir haftalık', cost: 4000, perLevel: 60, every: 7, fans: 3, happy: 2, influence: 2, club: 0.5 },
+    { id: 'women', e: '👟', n: 'Kadın futbol takımına destek', d: 'Forma, krampon ve saha kirası', cost: 6000, perLevel: 80, every: 7, fans: 4, happy: 2, influence: 2, club: 1 },
+    { id: 'kits', e: '⚽', n: 'Altyapıya malzeme', d: 'Top, forma, krampon: takım gücü +1', cost: 9000, perLevel: 120, every: 7, fans: 3, strength: 1, club: 1 },
+    { id: 'stand', e: '🏟️', n: 'Tribün yenileme', d: 'Koltuk ve çatı; taraftar uzun süre hatırlar', cost: 25000, perLevel: 300, every: 14, fans: 9, happy: 2, influence: 3, club: 1 },
+  ],
   matchEvery: 2,          // her 2 günde bir maç
   season: 7,              // sezon = 7 maç (8 takım, tek devre)
   teams: 8,
@@ -1013,9 +1023,6 @@ export const ROOMS_VIEW = { fromLevel: 30, longQueue: 4, camFps: 6 };
 
 // Plan 2.0 §2 · Patron paneli (src/patron.js): şehir modu ana ekranı
 export const PATRON = { graphDays: 14 };
-
-// Sv.41+ 2B şehir (src/city2d.js): yürüme/araba hızı (karo/sn), kasabalı ve araba sayısı
-export const CITY2D = { seed: 4141, walkSpeed: 4, carSpeed: 10, people: 34, cars: 12 };
 
 // Plan 2.0 §3 · Sosyal hayat (src/social.js)
 export const SOCIAL = { fromLevel: 40, partnerFrom: 42, gift: 800, doctor: 1500, gym: 200, checkupEvery: 15 };

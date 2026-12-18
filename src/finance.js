@@ -239,13 +239,13 @@ export class Finance {
   // ---- Görsel: deniz, kumsal, banka genel merkezi ----
 
   buildSea() {
-    const sand = new THREE.Mesh(new THREE.PlaneGeometry(420, 6), new THREE.MeshStandardMaterial({ color: 0xe8d9a8, roughness: 1 }));
+    const sand = new THREE.Mesh(new THREE.PlaneGeometry(900, 6), new THREE.MeshStandardMaterial({ color: 0xe8d9a8, roughness: 1 }));
     sand.rotation.x = -Math.PI / 2;
-    sand.position.set(0, -0.005, 56);
+    sand.position.set(120, -0.005, 56); // doğuda otoyol tarafına da uzanır
     this.root.add(sand);
-    const sea = new THREE.Mesh(new THREE.PlaneGeometry(420, 160), new THREE.MeshStandardMaterial({ color: 0x3d9bd6, roughness: 0.25, metalness: 0.1 }));
+    const sea = new THREE.Mesh(new THREE.PlaneGeometry(900, 160), new THREE.MeshStandardMaterial({ color: 0x3d9bd6, roughness: 0.25, metalness: 0.1 }));
     sea.rotation.x = -Math.PI / 2;
-    sea.position.set(0, 0.0, 139);
+    sea.position.set(120, 0.0, 139);
     this.root.add(sea);
   }
 

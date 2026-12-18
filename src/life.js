@@ -3,6 +3,7 @@ import { Character } from './character.js';
 import { prop } from './assets.js';
 import { textTexture } from './fx.js';
 import { LIFE } from './config.js';
+import { t } from './i18n.js';
 
 // Yaşayan şehir (Sv.20+): kasabalılar evlerinden çıkar, kaldırımlarda yürür, senin dükkânlarından
 // alışveriş yapar (işletmeye küçük gelir), parka, sahile, işe gider; akşam evlerine döner.
@@ -90,6 +91,75 @@ export class Life {
         this.people.splice(i, 1);
       }
     }
+    this.reactions(dt);
+  }
+
+  /** Şöhret: tanınma (0..1) ve halkın gözündeki imaj (−1..1). Yanından geçerken laf atma buna göre. */
+  get fame() {
+    const g = this.game;
+    const P = g.politics;
+    const pop = P?.started ? P.popularity / 100 : 0;
+    let known = 0.15 + pop * 0.55 + Math.min(1, g.level / 100) * 0.25;
+    if (g.isMayor) known += 0.2;
+    if (g.club?.role === 'president') known += 0.1;
+    const gifted = this.recentGift;
+    if (gifted) known += 0.12;
+    known = Math.max(0.05, Math.min(0.95, known));
+    let mood = 0.2;
+    if (P?.started) mood = (P.satisfaction - 50) / 50;
+    mood -= Math.min(0.6, (g.legal?.risk ?? 0) / 120);
+    if (g.club?.role === 'president' && g.club.position > 6) mood -= 0.2;
+    if (gifted) mood += 0.3; // taraftara / gençlere bağış sevilir
+    if ((g.club?.fans ?? 0) > 60) mood += 0.1;
+    if (g.fate?.conscience !== undefined) mood += Math.max(-0.3, Math.min(0.3, (g.fate.conscience - 50) / 100));
+    return { known, mood: Math.max(-1, Math.min(1, mood)) };
+  }
+
+  /** Son 5 günde kulüp bağışı yapıldı mı (öğrenci bileti, taraftar otobüsü…). */
+  get recentGift() {
+    const g = this.game;
+    return Object.values(g.club?.gifts ?? {}).some((d) => g.day.day - d < 5);
+  }
+
+  /** Oyuncu (yürürken ya da yavaş sürerken) yanından geçince kasabalı laf atar: aynı anda tek balon. */
+  reactions(dt) {
+    const g = this.game;
+    this.reactT = (this.reactT ?? 0) - dt;
+    if (this.reactT > 0 || g.venues?.open || g.plaza?.open) return;
+    this.reactT = 0.4;
+    if (this.people.some((c) => c.talkT > 0)) return;
+    const p = g.player.position;
+    if (g.drive?.active && g.drive.speed > 6) return;
+    const f = this.fame;
+    for (const c of this.people) {
+      if (c.done || c.goingHome || (c.cool ?? 0) > performance.now()) continue;
+      if (Math.hypot(c.position.x - p.x, c.position.z - p.z) > 3.6) continue;
+      c.cool = performance.now() + 20000;
+      if (Math.random() > f.known) continue;
+      const good = f.mood + (Math.random() - 0.5) * 0.9 > 0;
+      c.talk(this.line(good), good, p);
+      if (Math.random() < 0.5) g.audio.play(good ? 'coin' : 'error', 0.25);
+      return;
+    }
+  }
+
+  line(good) {
+    const g = this.game;
+    const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+    const fan = this.recentGift;
+    if (good) {
+      const L = [t('Selamlar patron!'), t('Marketiniz çok iyi!'), t('Kolay gelsin!'), t('Bir fotoğraf çekilebilir miyiz?'), t('Kasabaya iş açtınız, sağ olun!')];
+      if (g.isMayor) L.push(t('Başkanım, hizmetleriniz için teşekkürler!'), t('Yeni park çok güzel olmuş!'));
+      if (g.club?.role === 'president') L.push(t('Başkan, bu sene şampiyonluk!'));
+      if (fan) L.push(t('Deplasman otobüsü için sağ ol!'), t('Tribün seni seviyor!'), t('Okulun öğrencileri maça sayende gitti!'));
+      if (g.politics?.campaignTime) L.push(t('Oyum size!'));
+      return pick(L);
+    }
+    const L = [t('Fiyatlar çok pahalı!'), t('Zenginler hep kazanıyor…'), t('Bizi unutma patron!'), t('Esnafı ezdin!')];
+    if ((g.legal?.risk ?? 0) > 40) L.push(t('Vergini öde!'), t('Mahkemede görüşürüz!'));
+    if (g.isMayor) L.push(t('Yollar ne zaman yapılacak?'), t('Belediye nerede?'));
+    if (g.club?.role === 'president' && g.club.position > 6) L.push(t('Kulübü batırdın!'));
+    return pick(L);
   }
 
   /** Gün sonu: şehir büyür (yeni ağaç, bank, lamba, çiçeklik). */
@@ -257,7 +327,33 @@ class Citizen extends Character {
     this.root.add(this.bubble);
   }
 
+  /** Oyuncuya dönüp laf atar (yürüyüşü kısa süre durur, yolu bozulmaz). */
+  talk(text, good, at) {
+    if (this.bubble) this.root.remove(this.bubble);
+    const tex = speechTexture(text, good);
+    const img = tex.image;
+    this.bubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    const h = 1.15;
+    this.bubble.scale.set(h * (img.width / img.height), h, 1);
+    this.bubble.position.y = 3.2;
+    this.bubble.renderOrder = 20;
+    this.root.add(this.bubble);
+    this.talkT = 3.2;
+    this.heading = Math.atan2(at.x - this.position.x, at.z - this.position.z);
+  }
+
   tick(dt, far) {
+    if (this.talkT > 0) {
+      this.talkT -= dt;
+      this.velocity.set(0, 0, 0);
+      if (this.talkT <= 0 && this.bubble) {
+        this.root.remove(this.bubble);
+        this.bubble.material.map.dispose();
+        this.bubble = null;
+      }
+      if (!far) this.update(dt);
+      return;
+    }
     if (this.waitT > 0) {
       this.waitT -= dt;
       this.velocity.set(0, 0, 0);
@@ -285,4 +381,37 @@ class Citizen extends Character {
     if (!far) this.update(dt);
     else this.root.position.copy(this.position);
   }
+}
+
+/** Konuşma balonu (beyaz: övgü, pembe: şikâyet). */
+function speechTexture(text, good) {
+  const size = 40;
+  const c = document.createElement('canvas');
+  const ctx = c.getContext('2d');
+  const font = `bold ${size}px "Trebuchet MS", system-ui, sans-serif`;
+  ctx.font = font;
+  const w = Math.ceil(ctx.measureText(text).width) + size * 1.2;
+  const h = Math.ceil(size * 1.9);
+  c.width = w;
+  c.height = h + 16;
+  ctx.fillStyle = good ? '#ffffff' : '#ffe3e3';
+  ctx.strokeStyle = good ? '#2e7d32' : '#c62828';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(2, 2, w - 4, h - 4, 22);
+  ctx.moveTo(w / 2 - 12, h - 3);
+  ctx.lineTo(w / 2, h + 13);
+  ctx.lineTo(w / 2 + 12, h - 3);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = good ? '#ffffff' : '#ffe3e3';
+  ctx.fillRect(w / 2 - 10, h - 8, 20, 6);
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = good ? '#1b5e20' : '#b02525';
+  ctx.fillText(text, w / 2, h / 2);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }

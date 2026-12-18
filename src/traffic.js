@@ -3,12 +3,34 @@ import { t } from './i18n.js';
 import { PARKING } from './config.js';
 import { prop } from './assets.js';
 import { bubbleTexture } from './fx.js';
+import { route, RB, HWY } from './roads.js';
 
-// Ön caddede araç trafiği + otopark. Otoparktaki her yer bir arabalı müşteri demek.
+// Şehir trafiği (yol ağı roads.js) + otopark. Otoparktaki her yer bir arabalı müşteri demek.
+// Araçlar otoyoldan gelir, göbek kavşaktan şehre girer, bir tur atıp yine otoyoldan çıkar. Sağdan akış.
 
-const LANE_EAST = 18.6;  // +x yönüne giden şerit
-const LANE_WEST = 21.4;  // −x yönüne giden şerit
-const ROAD_END = 150; // yol −150…+170: arabalar ufukta belirip kaybolur
+const LANE_EAST = 21.4;  // ana caddede +x yönüne giden şerit (güney)
+const LANE_WEST = 18.6;  // −x yönüne giden şerit (kuzey)
+const FAR = HWY.to - 10; // otoyolun ufuktaki ucu
+
+// Tur rotaları (yol ortası düğümleri; köşe ve göbek kavşak noktaları route() ile şeride oturur)
+const IN = [FAR, 20];
+const ROUTES = [
+  { w: 3, nodes: [IN, [RB.x, 20], [-157, 20], [-157, -32], [RB.x, -32], [RB.x, 20], IN] },     // cadde → Batı Bulvarı → arka yol
+  { w: 2, nodes: [IN, [RB.x, 20], [-101, 20], [-101, -95], [RB.x, -95], [RB.x, 20], IN] },     // Çarşı Sokağı → Enerji yolu
+  { w: 2, nodes: [IN, [RB.x, 20], [RB.x, -95], [-157, -95], [-157, 20], [RB.x, 20], IN] },     // büyük tur
+  { w: 1, nodes: [IN, [RB.x, 20], [RB.x, 47], [58, 47], [58, 20], [RB.x, 20], IN] },           // sahil turu
+  { w: 1, nodes: [IN, [RB.x, 20], [106, 20], [106, -95], [50, -95], [50, -32], [RB.x, -32], [RB.x, 20], IN] }, // kampüs → vadi
+  { w: 2, nodes: [IN, [RB.x, 20], [RB.x, -32], [-101, -32], [-101, 20], [RB.x, 20], IN] },     // arka yol → Çarşı Sokağı → cadde
+].map((r) => ({ w: r.w, pts: route(r.nodes) }));
+const ROUTE_W = ROUTES.reduce((a, r) => a + r.w, 0);
+function pickRoute() {
+  let x = Math.random() * ROUTE_W;
+  return (ROUTES.find((r) => (x -= r.w) <= 0) ?? ROUTES[0]).pts;
+}
+/** Otoyoldan otoparkın önüne (batıya giden şerit) ve otoparktan otoyola. */
+// (otopark arabaları kavşağın hemen dışından başlar ve hızlı gelir: müşteri eskisi kadar beklemesin)
+const toLot = (x) => route([[RB.x + 45, 20], [RB.x, 20], [x, 20]]).slice(0, -1);
+const fromLot = (x) => route([[x, 20], [RB.x, 20], IN]).slice(1);
 
 const MODELS = ['car_sedan', 'car_hatchback', 'car_stationwagon', 'car_taxi', 'car_sedan', 'car_hatchback'];
 
@@ -60,7 +82,7 @@ class Car {
     const dx = ty.x - p.x;
     const dz = ty.y - p.z;
     const d = Math.hypot(dx, dz);
-    const step = this.speed * dt;
+    const step = this.speed * (this.slow ?? 1) * dt;
     if (d <= step) {
       p.x = ty.x;
       p.z = ty.y;
@@ -94,17 +116,13 @@ export class Traffic {
     // Seviye ve saat ilerledikçe trafik yoğunlaşır
     const rush = Math.max(0.4, this.game.day.isOpen ? this.game.day.rush : 0.3);
     const interval = Math.max(1.1, 4.5 - this.game.level * 0.18) / rush;
-    for (let lane = 0; lane < 2; lane++) {
-      this.timers[lane] -= dt;
-      if (this.timers[lane] <= 0) {
-        this.timers[lane] = interval * (0.6 + Math.random() * 0.9);
-        const speed = 10 + Math.random() * 5;
-        const route = lane === 0
-          ? [[-ROAD_END, LANE_EAST], [ROAD_END, LANE_EAST]]
-          : [[ROAD_END, LANE_WEST], [-ROAD_END, LANE_WEST]];
-        this.cars.push(new Car(this.game.scene, null, route, speed));
-      }
+    this.timers[0] -= dt;
+    if (this.timers[0] <= 0 && this.cars.length < 46) {
+      this.timers[0] = interval * 0.55 * (0.6 + Math.random() * 0.9);
+      const speed = 11 + Math.random() * 5;
+      this.cars.push(new Car(this.game.scene, null, pickRoute(), speed));
     }
+    this.spacing();
     for (let i = this.cars.length - 1; i >= 0; i--) {
       const c = this.cars[i];
       c.update(dt);
@@ -116,6 +134,32 @@ export class Traffic {
     this.lot.update(dt);
   }
 }
+
+/** Takip mesafesi: aynı yöne giden öndeki araca 7 m'den yakınsa yavaşla, 3.5 m'de dur. */
+Traffic.prototype.spacing = function spacing() {
+  const cars = this.cars;
+  for (const c of cars) {
+    const p = c.mesh.position;
+    const ty = c.points[0];
+    if (!ty) continue;
+    const dx = ty.x - p.x;
+    const dz = ty.y - p.z;
+    const L = Math.hypot(dx, dz) || 1;
+    const fx = dx / L;
+    const fz = dz / L;
+    let near = Infinity;
+    for (const o of cars) {
+      if (o === c) continue;
+      const ox = o.mesh.position.x - p.x;
+      const oz = o.mesh.position.z - p.z;
+      const ahead = ox * fx + oz * fz;
+      if (ahead <= 0 || ahead > 7) continue;
+      if (Math.abs(ox * fz - oz * fx) > 1.1) continue; // yan şeritte
+      near = Math.min(near, ahead);
+    }
+    c.slow = near === Infinity ? 1 : Math.max(0, Math.min(1, (near - 3.5) / 3.5));
+  }
+};
 
 // ---- Otopark ----------------------------------------------------------------------------
 
@@ -220,9 +264,10 @@ export class ParkingLot {
     if (!slot) return false;
     const L = PARKING;
     const car = new Car(this.game.scene, null, [
-      [-ROAD_END, LANE_EAST], [L.entryX - 3, LANE_EAST], [L.entryX, L.maxZ + 1], [L.entryX, L.aisle],
+      ...toLot(L.entryX + 3), [L.entryX + 3, LANE_WEST], [L.entryX, L.maxZ + 1], [L.entryX, L.aisle],
       ...this.slotRoute(slot),
-    ], 11);
+    ], 17);
+    car.lotSlow = this.slotRoute(slot).length + 2; // otopark girişinde yavaşlar
     slot.car = car;
     car.onPark = () => cb(slot);
     // Büyük otoparkta görevli yoksa girişte karışıklık: araba bekler, müşteri memnuniyeti düşer
@@ -239,7 +284,7 @@ export class ParkingLot {
     car.parked = false;
     car.speed = 9;
     const out = slot.deep ? [[L.deepX, slot.z], [L.deepX, L.aisle]] : [[slot.x, L.aisle]];
-    car.setRoute([...out, [L.entryX, L.aisle], [L.entryX, L.maxZ + 1], [L.entryX + 3, LANE_EAST], [ROAD_END, LANE_EAST]]);
+    car.setRoute([...out, [L.entryX, L.aisle], [L.entryX, L.maxZ + 1], [L.entryX + 3, LANE_EAST], ...fromLot(L.entryX + 3)]);
     car.leaving = true;
     slot.car = null;
     slot.customer = null;
@@ -267,6 +312,7 @@ export class ParkingLot {
         }
         continue;
       }
+      if (c.lotSlow && !c.leaving && c.points.length <= c.lotSlow) c.speed = 10;
       c.update(dt);
       if (c.done) {
         if (c.leaving) {

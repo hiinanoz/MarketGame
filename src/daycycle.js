@@ -122,6 +122,7 @@ export class DayCycle {
     g.holding.endOfDay(this.today);
     g.accountant?.endOfDay();
     g.bank.endOfDay(this.today);
+    g.plaza.logDay(this.today);         // takip ekranı geçmişi
     this.phase = 'night';
     this.nightT = 0;
     this.game.hud.showSummary(this.day, this.today);

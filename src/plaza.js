@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { PatronPanel } from './patron.js';
 import { t } from './i18n.js';
-import { SECRETARY, PREMIUM } from './config.js';
+import { SECRETARY, PREMIUM, DAY } from './config.js';
 import { formatMoney } from './hud.js';
 import { Character } from './character.js';
 
@@ -505,11 +505,38 @@ export class Plaza {
 
   /** Şehre çık: makam aracı plazanın önünde. */
   goCity() {
-    this.game.city2d.show();
+    this.game.drive.start();
+  }
+
+  /** Takip ekranı: gün içi market cirosu örnekleri (saat → ciro), çeyrek saatte bir. */
+  sample() {
+    const g = this.game;
+    if (!g.cityMode || g.day.phase !== 'open') return;
+    if (this.curveDay !== g.day.day) {
+      this.curveDay = g.day.day;
+      this.curve = [[DAY.openHour, 0]];
+    }
+    const h = g.day.hour;
+    const last = this.curve[this.curve.length - 1];
+    if (h - last[0] >= 0.25) this.curve.push([h, g.day.today.revenue ?? 0]);
+  }
+
+  /** Gün sonu: takip ekranının grafikleri için kısa geçmiş (son 14 gün). */
+  logDay(today) {
+    const g = this.game;
+    if (!g.cityMode) return;
+    this.hist ??= [];
+    this.hist.push({
+      rev: Math.round(today.revenue ?? 0),
+      biz: Math.round(today.holding?.profit ?? 0),
+      port: g.finance.portfolio,
+      worth: Math.round(g.money + g.finance.companyValue - g.bank.totalDebt),
+    });
+    if (this.hist.length > 14) this.hist.shift();
   }
 
   serialize() {
-    return { sec: this.sec, introDone: this.introDone, patronIntro: !!this.patronIntro };
+    return { sec: this.sec, introDone: this.introDone, patronIntro: !!this.patronIntro, hist: this.hist ?? [] };
   }
 
   restore(d) {
@@ -517,6 +544,7 @@ export class Plaza {
     this.sec = d.sec ?? null;
     this.introDone = !!d.introDone;
     this.patronIntro = !!d.patronIntro;
+    this.hist = d.hist ?? [];
   }
 }
 

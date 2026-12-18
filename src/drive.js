@@ -3,6 +3,7 @@ import { t } from './i18n.js';
 import { prop } from './assets.js';
 import { ROAD_SPAN } from './config.js';
 import { VENUES } from './venues.js';
+import { RB, streetAt } from './roads.js';
 
 // Makam aracı (1.2-b, 1.3 serbest sürüş): şehir modunda plazadan "Şehre çık" → joystick ile haritanın her yerinde
 // sürüş (binalara çarpar, araç yöne döner, yürümekten ~4 kat hızlı). Mekân kapısına yaklaşınca "İçeri gir",
@@ -116,8 +117,6 @@ export class Drive {
   }
 
   toPlaza() {
-    this.game.city2d?.hide();
-    if (this.game.city2d) this.game.city2d.inVenue = false;
     this.end();
     this.game.ceoDesk.show();
   }
@@ -128,8 +127,8 @@ export class Drive {
     const pt = this.stopPoint(venue, vars);
     if (!pt) return;
     g.fastForward(CHAUFFEUR_HOURS, `🚗 ${t('Şoför yolda')}`, () => {
-      g.plaza.hide();
-      g.city2d.travel(venue, vars);
+      this.start(pt[0], pt[1]);
+      g.venues.enter(venue, vars);
     });
   }
 
@@ -155,8 +154,8 @@ export class Drive {
         q[out[1]] = out[2];
       }
     }
-    p.position.x = THREE.MathUtils.clamp(p.position.x, ROAD_SPAN.west + 3, ROAD_SPAN.east - 3);
-    p.position.z = THREE.MathUtils.clamp(p.position.z, g.level >= 31 ? -158 : -96, Math.max(40, g.level >= 66 ? 54 : 40));
+    p.position.x = THREE.MathUtils.clamp(p.position.x, ROAD_SPAN.west - 6, RB.x + 60); // doğuda otoyola biraz çıkılabilir
+    p.position.z = THREE.MathUtils.clamp(p.position.z, g.level >= 31 ? -150 : -100, g.level >= 66 ? 54 : 50);
     p.velocity.copy(this.vel);
     this.speed = this.vel.length();
     this.car.position.copy(p.position);
@@ -170,8 +169,10 @@ export class Drive {
     if (this.tick <= 0) {
       this.tick = 0.25;
       const s = this.nearStops();
-      const key = s.map((x) => `${x.id}:${x.vars?.id ?? ''}`).join(',');
+      const street = streetAt(p.position.x, p.position.z);
+      const key = `${s.map((x) => `${x.id}:${x.vars?.id ?? ''}`).join(',')}|${street}`;
       if (key !== this.stopKey || this.stop === undefined) {
+        this.street = street;
         this.stopKey = key;
         this.stops = s;
         this.stop = s[0] ?? null;
@@ -210,7 +211,8 @@ export class Drive {
       const name = g.venues.nameOf(s.id, s.vars);
       return `<button class="${i === 0 ? 'primary' : ''}" data-enter="${i}">${VENUES[s.id].emoji} ${s.id === 'market' ? t('Markete gir') : s.id === 'hq' ? t('Plazaya gir') : t('İçeri gir: {name}', { name })}${waiting ? ` <i class="badge">${waiting}</i>` : ''}</button>`;
     };
-    this.btn.innerHTML = `${stops.length ? stops.map(btn).join('') : `<span class="drive-hint">🚗 ${t('İstediğin yere sür: mekân kapısına yaklaşınca içeri girebilirsin')}</span>`}
+    const street = this.street ? `<span class="drive-street">📍 ${this.street}</span>` : '';
+    this.btn.innerHTML = `${street}${stops.length ? stops.map(btn).join('') : `<span class="drive-hint">🚗 ${t('İstediğin yere sür: mekân kapısına yaklaşınca içeri girebilirsin')}</span>`}
       <div class="drive-row"><button data-walk>🚶 ${t('Arabadan in')}</button><button data-plaza>🏢 ${t('Plazaya dön')}</button></div>`;
   }
 

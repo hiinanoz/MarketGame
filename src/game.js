@@ -6,7 +6,6 @@ import { Relations } from './relations.js';
 import { Plaza } from './plaza.js';
 import { Venues } from './venues.js';
 import { Drive } from './drive.js';
-import { City2D } from './city2d.js';
 import { News } from './news.js';
 import { Legal } from './legal.js';
 import { Events } from './events.js';
@@ -59,7 +58,9 @@ import {
   DAY, CITY_MODE, DOOR_X, DOOR2_X, DOOR3_X, DOOR4_X, ROOM3, ROOM4, WORKER_CAPACITY, START_LOAN, START_DEPOT_STOCK, RATING, DIRT, WALK_IN_CAP, ADS, THEFT, GUARD_SPOTS, PRODUCERS, VALET_SPOT, OVERTIME_PAY, STAFF_ROLE, WAGES, ROLE_NAMES, BANK, RENT,
 } from './config.js';
 
-const SAVE_KEY = 'marketgame-save-v2';
+// Geliştirici test kaydı: localhost:5173/?test → ayrı anahtar, gerçek kayda dokunmaz (sadece npm run dev)
+export const TEST_MODE = import.meta.env.DEV && new URLSearchParams(location.search).has('test');
+const SAVE_KEY = TEST_MODE ? 'marketgame-save-test' : 'marketgame-save-v2';
 const OLD_SAVE_KEY = 'marketgame-save-v1';
 
 // Kamera eğimi (yatayla açı, radyan). Normal ≈ 53°.
@@ -177,7 +178,6 @@ export class Game {
     this.plaza = new Plaza(this);
     this.venues = new Venues(this);
     this.drive = new Drive(this);
-    this.city2d = new City2D(this); // Sv.41+ şehre çık: 2B yukarıdan şehir
     this.news = new News(this);
     this.decor = new Decor(this);
     this.party = new Celebration(this);
@@ -601,7 +601,7 @@ export class Game {
     const h2 = el.querySelector('h2');
     const oldTitle = h2.textContent;
     h2.textContent = `⏳ ${title}`;
-    document.getElementById('sim-note').textContent = t('Etkinliktesin: {n} saat geçiyor…', { n: hours });
+    document.getElementById('sim-note').textContent = hours < 1 ? t('Yoldasın: {n} dakika geçiyor…', { n: Math.round(hours * 60) }) : t('Etkinliktesin: {n} saat geçiyor…', { n: Math.round(hours * 10) / 10 });
     const bar = document.getElementById('sim-bar');
     el.classList.remove('hidden');
     this.simulating = true;
@@ -623,7 +623,7 @@ export class Game {
   }
 
   /** Şehir modu (1.2): holding kurulmuş ve Sv.40 → plaza ofisi ana ekran. */
-  /** Şu an geçerli grafik ayarı: Sv.25–40 arası (ayar açıksa) pil, yoksa seçilen. */
+  /** Şu an geçerli grafik ayarı: Sv.25+ (ayar açıksa) pil, yoksa seçilen. */
   get gfxName() {
     const o = this.options;
     const [a, b] = GFX.autoBattery;
@@ -1029,7 +1029,7 @@ export class Game {
     this.ceoDesk.update();
     this.plaza.update(dt);
     this.venues.update(dt);
-    this.city2d.update(dt);
+    this.plaza.sample();
     if (this.level >= CITY_MODE.level && this.venues.mapLevel !== this.level) {
       this.venues.mapLevel = this.level;
       this.venues.built = false;
@@ -1138,7 +1138,6 @@ export class Game {
   }
 
   updatePlayer(dt) {
-    if (this.city2d?.open) return; // 2B şehirde 3D oyuncu yürümez
     if (this.drive.update(dt)) return; // makam aracı: caddede sürüş
     const p = this.player;
     const m = this.input.move;
@@ -1400,7 +1399,6 @@ export class Game {
   }
 
   render() {
-    if (this.city2d?.open) return this.city2d.draw(); // 2B şehir: 3D çizilmez
     if (this.venues?.open) return this.venues.draw(this.renderer);
     if (this.plaza?.open && this.plaza.patronMode) return; // Patron paneli: 3D çizilmez
     if (this.plaza?.open && this.plaza.built) return this.plaza.render(this.renderer);
@@ -1464,7 +1462,7 @@ export class Game {
     try {
       const json = JSON.stringify(data);
       localStorage.setItem(SAVE_KEY, json);
-      platform.persist(json); // iOS: cihaz yedeği + iCloud
+      if (!TEST_MODE) platform.persist(json); // iOS: cihaz yedeği + iCloud
     } catch {
       /* gizli mod vb. — kayıt olmadan devam */
     }
@@ -1476,7 +1474,7 @@ export class Game {
       data = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
       if (!data) {
         // Eski (v1) kayıt: para ve açılanlar korunur, XP satışlardan tahmin edilir
-        const old = JSON.parse(localStorage.getItem(OLD_SAVE_KEY) || 'null');
+        const old = TEST_MODE ? null : JSON.parse(localStorage.getItem(OLD_SAVE_KEY) || 'null');
         if (old) data = { ...old, xp: Math.floor((old.sold ?? 0) / 2), v: 2 };
       }
     } catch {
@@ -1576,11 +1574,11 @@ export class Game {
     clearTimeout(platform.cloudT);
     try {
       localStorage.removeItem(SAVE_KEY);
-      localStorage.removeItem(OLD_SAVE_KEY);
+      if (!TEST_MODE) localStorage.removeItem(OLD_SAVE_KEY);
     } catch {
       /* yok say */
     }
-    await platform.clearSave(); // iOS: cihaz yedeği ve iCloud kopyası da silinir
+    if (!TEST_MODE) await platform.clearSave(); // iOS: cihaz yedeği ve iCloud kopyası da silinir
     location.reload();
   }
 }

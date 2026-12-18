@@ -1,5 +1,5 @@
 import { t } from './i18n.js';
-import { CLUB, PATRON } from './config.js';
+import { CLUB, PATRON, DAY, FINANCE } from './config.js';
 import { formatMoney } from './hud.js';
 
 // Plan 2.0 §2 · "Patron telefonu" (şehir modu ana ekranı). Plaza açılınca 3D ofis yerine tek ekran panel:
@@ -37,7 +37,7 @@ export class PatronPanel {
     this.statsEl = this.el.querySelector('.pt-stats');
     this.dotsEl = this.el.querySelector('.pt-dots');
     this.page = 0;
-    // Takip ekranı: yana kaydırınca sıradaki sayfa (market → işletmeler → ciro grafiği)
+    // Takip ekranı: yana kaydırınca sıradaki sayfa (toplam → market → işletmeler → borsa)
     const mon = this.el.querySelector('.pt-mon');
     mon.addEventListener('pointerdown', (e) => { this.swipeX = e.clientX; });
     mon.addEventListener('pointerup', (e) => {
@@ -50,9 +50,9 @@ export class PatronPanel {
     });
   }
 
-  /** Takip ekranı sayfaları: market, sahip olunan her işletme, ciro grafiği. */
+  /** Takip ekranı sayfaları (banka uygulaması gibi): toplam → market → işletmeler → borsa ve yatırım. */
   get pages() {
-    return ['market', ...this.game.holding.owned.map((b) => b.id), 'graph'];
+    return ['total', 'market', 'biz', 'fin'];
   }
 
   turnPage(d) {
@@ -194,75 +194,170 @@ export class PatronPanel {
     this.bottom.innerHTML = items.map(([id, e, l]) => `<button data-act="${id}"><span>${e}</span><b>${l}</b></button>`).join('');
   }
 
-  // ---- Canlı kutu: market kamerası ya da ciro grafiği ----
+  // ---- Takip ekranı: 4 sayfa (toplam, market, işletmeler, borsa) ----
+
+  /** Marketin beklenen günlük cirosu: genel müdür varsa onun tahmini, yoksa son günlerin ortalaması. */
+  get expectedRevenue() {
+    const g = this.game;
+    if (g.gm?.active) return g.gm.dailyRevenue;
+    const h = (g.plaza.hist ?? []).slice(-5).map((d) => d.rev);
+    const src = h.length ? h : (g.gm?.log ?? []).map((d) => d.revenue);
+    return src.length ? src.reduce((a, b) => a + b, 0) / src.length : 0;
+  }
+
+  /** İşletmeler gruplar halinde (tek tek değil): son günün toplam kârı (kâr gün sonunda yazılır). */
+  bizGroups() {
+    const g = this.game;
+    const G = [
+      { e: '🌾', l: t('Üretim'), v: 0, n: 0 },
+      { e: '⚡', l: t('Enerji'), v: 0, n: 0 },
+      { e: '🚚', l: t('Lojistik'), v: 0, n: 0 },
+      { e: '🏬', l: t('Şube ve hizmet'), v: 0, n: 0 },
+    ];
+    for (const b of g.holding.owned) {
+      const k = b.def.kind;
+      const i = b.def.energy || ['solar', 'wind', 'hydro'].includes(k) ? 1
+        : ['garage', 'port', 'airport'].includes(k) ? 2
+          : ['shop', 'media', 'hotel', 'restaurant', 'mall'].includes(k) ? 3 : 0;
+      G[i].v += b.yesterday?.profit ?? 0;
+      G[i].n++;
+    }
+    return G.filter((x) => x.n);
+  }
 
   drawLive() {
     const g = this.game;
     const pages = this.pages;
     if (this.page >= pages.length) this.page = 0;
     const page = pages[this.page];
-    this.live = page === 'graph' ? 'graph' : page === 'market' ? 'cam' : 'biz';
     this.dotsEl.innerHTML = pages.map((p, i) => `<button data-page="${i}" class="${i === this.page ? 'on' : ''}" aria-label="${i + 1}"></button>`).join('');
     this.statsEl.innerHTML = this.statsHtml(page);
     const c = this.canvas;
     const ctx = c.getContext('2d');
     const W = c.width, H = c.height;
+    const money = (n) => `${n < 0 ? '−' : ''}$${formatMoney(Math.abs(Math.round(n)))}`;
+    const hist = g.plaza.hist ?? [];
     ctx.fillStyle = '#1f2a24';
     ctx.fillRect(0, 0, W, H);
-    if (this.live === 'cam') {
-      const minX = g.room4Open ? -44 : g.room3Open ? -28 : -12, maxX = 28, minZ = -28, maxZ = 4;
-      const s = Math.min(W / (maxX - minX), H / (maxZ - minZ));
-      const ox = (W - (maxX - minX) * s) / 2;
-      const X = (x) => ox + (x - minX) * s, Z = (z) => (z - minZ) * s;
-      for (const sh of g.shelves) {
-        const f = sh.capacity ? sh.count / sh.capacity : 0;
-        ctx.fillStyle = f === 0 ? '#e05555' : f < 0.3 ? '#e0a040' : '#6f8f73';
-        ctx.fillRect(X(sh.x) - 1.3 * s, Z(sh.z) - 0.5 * s, 2.6 * s, s);
-      }
-      for (const co of g.checkouts) {
-        ctx.fillStyle = co.queue.length >= 4 ? '#ff6b6b' : '#9fb3a3';
-        ctx.fillRect(X(co.x) - s, Z(co.z) - 0.5 * s, 2 * s, s);
-      }
-      const dot = (p, col) => { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(p.x), Z(p.z), 2, 0, 7); ctx.fill(); };
-      for (const cu of g.customers) if (cu.position.z < maxZ + 2) dot(cu.position, '#e6efe7');
-      for (const w of g.workers) if (w.position.z < maxZ + 2) dot(w.position, '#ffd23f');
-      ctx.fillStyle = 'rgba(0,0,0,0.15)';
-      for (let y = 0; y < H; y += 3) ctx.fillRect(0, y, W, 1);
-      ctx.fillStyle = '#ff5d5d';
-      ctx.font = '700 10px ui-monospace, Menlo, monospace';
-      ctx.fillText('● REC', W - 44, 13);
-      this.liveNote.textContent = `📹 ${t('Market canlı')} · ${t('kaydır: işletmeler')}`;
-    } else if (this.live === 'biz') {
-      const b = g.holding.get(page);
-      // İşletme sayfası: dün ve bugünün kârı
-      const vals = [b.yesterday?.profit ?? 0, b.today.profit ?? 0];
-      const max = Math.max(1, ...vals.map(Math.abs));
-      ctx.font = '700 40px system-ui';
-      ctx.fillText(b.def.emoji ?? '🏢', 14, 60);
-      ctx.fillStyle = '#d7f5dc';
-      ctx.font = '800 16px system-ui';
-      ctx.fillText(b.name, 72, 36);
-      ctx.font = '600 12px system-ui';
+    ctx.textBaseline = 'alphabetic';
+    // Ortak: başlık + büyük rakam + çizgi grafik
+    const head = (label, value, color = '#d7f5dc') => {
       ctx.fillStyle = '#9fb3a3';
-      ctx.fillText(t('Dün ↔ bugün kâr'), 72, 56);
+      ctx.font = '600 12px system-ui';
+      ctx.fillText(label, 14, 22);
+      ctx.fillStyle = color;
+      ctx.font = '800 26px system-ui';
+      ctx.fillText(value, 14, 52);
+    };
+    const line = (vals, x0, y0, w, h, col) => {
+      if (vals.length < 2) {
+        ctx.fillStyle = '#6f8f73';
+        ctx.font = '600 11px system-ui';
+        ctx.fillText(t('Grafik gün sonlarıyla dolacak'), x0, y0 + h - 4);
+        return;
+      }
+      const min = Math.min(...vals), max = Math.max(...vals);
+      const span = max - min || 1;
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
       vals.forEach((v, i) => {
-        const h = (Math.abs(v) / max) * 44;
-        ctx.fillStyle = v < 0 ? '#e05555' : i === 1 ? '#ffd23f' : '#5fbf7a';
-        ctx.fillRect(72 + i * 46, 110 - h, 36, h);
+        const x = x0 + (i / (vals.length - 1)) * w, y = y0 + h - ((v - min) / span) * h;
+        if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
       });
-      this.liveNote.textContent = `🏢 ${b.name}`;
+      ctx.stroke();
+      ctx.lineTo(x0 + w, y0 + h);
+      ctx.lineTo(x0, y0 + h);
+      ctx.closePath();
+      ctx.globalAlpha = 0.15;
+      ctx.fillStyle = col;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    };
+    if (page === 'total') {
+      const worth = g.money + g.finance.companyValue - g.bank.totalDebt;
+      head(`💼 ${t('Net değer')}`, money(worth), worth < 0 ? '#ff8a8a' : '#d7f5dc');
+      const vals = [...hist.map((d) => d.worth), worth];
+      line(vals, 14, 62, W - 28, H - 88, '#5fbf7a');
+      if (vals.length > 1) {
+        const ch = vals[vals.length - 1] - vals[0];
+        ctx.fillStyle = ch >= 0 ? '#5fbf7a' : '#ff8a8a';
+        ctx.font = '700 12px system-ui';
+        ctx.textAlign = 'right';
+        ctx.fillText(`${ch >= 0 ? '▲' : '▼'} ${money(Math.abs(ch))} · ${t('{n} gün', { n: vals.length - 1 })}`, W - 14, 22);
+        ctx.textAlign = 'left';
+      }
+      this.liveNote.textContent = `🏦 ${t('Toplam varlık')} · ${t('kaydır: market, işletmeler, borsa')}`;
+    } else if (page === 'market') {
+      // Beklenen (kesikli) ve gerçekleşen (dolu) gün içi ciro
+      const exp = this.expectedRevenue;
+      const real = g.day.today.revenue ?? 0;
+      const curve = (g.plaza.curveDay === g.day.day ? g.plaza.curve : null) ?? [[DAY.openHour, 0]];
+      const pts = [...curve, [Math.min(DAY.closeHour, g.day.hour), real]];
+      const x0 = 14, y0 = 30, w = W - 28, h = H - 62;
+      const maxV = Math.max(1, exp, real) * 1.08;
+      const X = (hr) => x0 + ((hr - DAY.openHour) / (DAY.closeHour - DAY.openHour)) * w;
+      const Y = (v) => y0 + h - (v / maxV) * h;
+      ctx.fillStyle = '#9fb3a3';
+      ctx.font = '600 12px system-ui';
+      ctx.fillText(`🛒 ${t('Beklenen')} ${money(exp)}`, 14, 20);
+      ctx.fillStyle = '#ffd23f';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${t('Gerçekleşen')} ${money(real)}`, W - 14, 20);
+      ctx.textAlign = 'left';
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      for (let hr = DAY.openHour; hr <= DAY.closeHour; hr += 2) { ctx.beginPath(); ctx.moveTo(X(hr), y0); ctx.lineTo(X(hr), y0 + h); ctx.stroke(); }
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = '#9fb3a3';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(X(DAY.openHour), Y(0)); ctx.lineTo(X(DAY.closeHour), Y(exp)); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle = '#ffd23f';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      pts.forEach(([hr, v], i) => (i ? ctx.lineTo(X(hr), Y(v)) : ctx.moveTo(X(hr), Y(v))));
+      ctx.stroke();
+      const [lh, lv] = pts[pts.length - 1];
+      ctx.fillStyle = '#ffd23f';
+      ctx.beginPath(); ctx.arc(X(lh), Y(lv), 4, 0, 7); ctx.fill();
+      ctx.fillStyle = '#6f8f73';
+      ctx.font = '600 10px system-ui';
+      ctx.fillText(`${DAY.openHour}:00`, x0, y0 + h + 12);
+      ctx.textAlign = 'right';
+      ctx.fillText(`${DAY.closeHour}:00`, x0 + w, y0 + h + 12);
+      ctx.textAlign = 'left';
+      this.liveNote.textContent = `🛒 ${t('Market · beklenen ve gerçekleşen ciro')}`;
+    } else if (page === 'biz') {
+      const G = this.bizGroups();
+      const total = G.reduce((a, x) => a + x.v, 0);
+      head(`🏢 ${t('İşletmelerin dünkü kârı')}`, money(total), total < 0 ? '#ff8a8a' : '#d7f5dc');
+      const max = Math.max(1, ...G.map((x) => Math.abs(x.v)));
+      const bw = (W - 28) / Math.max(G.length, 1);
+      G.forEach((x, i) => {
+        const bx = 14 + i * bw;
+        const bh = (Math.abs(x.v) / max) * (H - 112);
+        ctx.fillStyle = x.v < 0 ? '#e05555' : '#5fbf7a';
+        ctx.fillRect(bx + 6, H - 40 - bh, bw - 12, Math.max(2, bh));
+        ctx.fillStyle = '#d7f5dc';
+        ctx.font = '600 10px system-ui';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${x.e} ${x.l} (${x.n})`, bx + bw / 2, H - 27);
+        ctx.fillText(money(x.v), bx + bw / 2, H - 44 - bh);
+        ctx.textAlign = 'left';
+      });
+      if (!G.length) { ctx.fillStyle = '#6f8f73'; ctx.font = '600 12px system-ui'; ctx.fillText(t('Henüz işletmen yok'), 14, H - 20); }
+      this.liveNote.textContent = `🏢 ${t('İşletmeler · toplu özet')}`;
     } else {
-      const hist = (g.bank.history ?? []).slice(-PATRON.graphDays);
-      const today = (g.day.today.revenue ?? 0) + (g.day.today.holding?.profit ?? 0);
-      const vals = [...hist, today];
-      const max = Math.max(1, ...vals);
-      const bw = W / Math.max(vals.length, 1);
-      vals.forEach((v, i) => {
-        const h = (v / max) * (H - 26);
-        ctx.fillStyle = i === vals.length - 1 ? '#ffd23f' : '#5fbf7a';
-        ctx.fillRect(i * bw + 3, H - 6 - h, bw - 6, h);
-      });
-      this.liveNote.textContent = `📈 ${t('Günlük ciro · bugün ${n}', { n: formatMoney(Math.round(today)) })}`;
+      const F = g.finance;
+      const assets = F.portfolio + (g.housing?.value ?? 0) + (g.bank.deposit ?? 0);
+      head(`📈 ${t('Yatırımlar: borsa, gayrimenkul, mevduat')}`, money(assets));
+      if (!F.unlocked) {
+        ctx.fillStyle = '#9fb3a3';
+        ctx.font = '600 12px system-ui';
+        ctx.fillText(`🔒 ${t('Borsa açılınca: Sv.{n}', { n: FINANCE.fromLevel })}`, 14, 80);
+      } else line([...hist.map((d) => d.port), F.portfolio], 14, 62, W - 28, H - 88, '#4dabf7');
+      this.liveNote.textContent = `📈 ${t('Yatırımlar · toplu özet')}`;
     }
   }
 
@@ -271,27 +366,37 @@ export class PatronPanel {
     const g = this.game;
     const cell = (e, v, l) => `<div><b>${e} ${v}</b><small>${l}</small></div>`;
     const money = (n) => `${n < 0 ? '−' : ''}$${formatMoney(Math.abs(Math.round(n)))}`;
+    if (page === 'total') {
+      return cell('💵', money(g.money), t('Nakit'))
+        + cell('🏦', money(g.bank.totalDebt), t('Borç'))
+        + cell('🏢', money(g.finance.companyValue), t('Holding değeri'));
+    }
     if (page === 'market') {
       const staff = g.workers.filter((w) => w.role).length;
-      const online = g.online?.today?.orders ?? 0;
       return cell('👥', g.customers.length, t('Anlık müşteri'))
-        + cell('💵', money(g.day.today.revenue ?? 0), t('Günlük ciro'))
+        + cell('🎯', money(this.expectedRevenue), t('Beklenen ciro'))
+        + cell('💵', money(g.day.today.revenue ?? 0), t('Gerçekleşen'))
+        + cell('👷', staff, t('Aktif personel'));
+    }
+    if (page === 'biz') {
+      const own = g.holding.owned;
+      const staff = own.reduce((a, b) => a + b.workers + (b.manager ? 1 : 0), 0);
+      const best = [...own].sort((a, b) => (b.yesterday?.profit ?? 0) - (a.yesterday?.profit ?? 0))[0];
+      return cell('🏭', own.length, t('İşletme'))
         + cell('👷', staff, t('Personel'))
-        + cell('📦', online, t('Online sipariş'));
+        + (best ? cell(best.def.emoji ?? '🏆', money(best.yesterday?.profit ?? 0), t('En kârlı')) : '');
     }
-    if (page === 'graph') {
-      const total = g.holding.owned.reduce((a, b) => a + (b.today.profit ?? 0), 0);
-      return cell('🛒', money(g.day.today.revenue ?? 0), t('Market cirosu'))
-        + cell('🏢', money(total), t('İşletmeler kârı'))
-        + cell('🏭', g.holding.owned.length, t('İşletme'));
+    const F = g.finance;
+    if (!F.unlocked) {
+      return cell('🏘️', money(g.housing?.value ?? 0), t('Gayrimenkul'))
+        + cell('🏦', money(g.bank.deposit ?? 0), t('Mevduat'))
+        + cell('📈', '🔒', t('Borsa'));
     }
-    const b = g.holding.get(page);
-    if (!b) return '';
-    const T = b.today;
-    return cell('💵', money(T.sales ?? 0), t('Bugün satış'))
-      + cell('📊', money(T.profit ?? 0), t('Bugün kâr'))
-      + cell('👷', b.workers + (b.manager ? 1 : 0), t('Personel'))
-      + cell('📈', money(b.yesterday?.profit ?? 0), t('Dün kâr'));
+    const held = Object.values(F.stocks).filter((s) => s.owned > 0).length;
+    return cell('📈', money(F.portfolio), t('Portföy'))
+      + cell('🧾', held, t('Hisse alınan şirket'))
+      + cell('🏦', F.bank ? money(F.bankIncome) : '—', t('Banka geliri/gün'))
+      + cell('🏘️', money(g.housing?.value ?? 0), t('Gayrimenkul'));
   }
 
   // ---- Tıklamalar ----

@@ -1,5 +1,5 @@
 import { loadAssets } from './assets.js';
-import { Game } from './game.js';
+import { Game, TEST_MODE } from './game.js';
 import { platform } from './platform.js';
 import { Menus } from './menus.js';
 import { GFX } from './config.js';
@@ -16,6 +16,12 @@ async function start() {
   // iOS: cihaz ve iCloud kayıtları farklıysa oyuncuya seçtir (oyun kurulmadan önce)
   await platform.prepareSave(chooseSave);
   const game = new Game(document.getElementById('app'));
+  if (TEST_MODE) {
+    // Geliştirici test kaydı (?test=45): yoksa kurulur, sayfa yeniden yüklenir
+    const dev = await import('./devsave.js');
+    if (dev.maybeBuildTestSave(game)) return;
+    document.title = `🧪 TEST · ${document.title}`;
+  }
   if (platform.native) document.documentElement.classList.add('native');
   // Game Center: sessiz giriş; bağlanınca önceki başarımları da gönder
   platform.signIn().then((ok) => { if (ok) game.achievements.syncAll(); });

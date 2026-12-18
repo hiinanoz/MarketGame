@@ -2,6 +2,7 @@ import { t } from './i18n.js';
 import { DAY, CEO, DECISIONS } from './config.js';
 import { formatMoney } from './hud.js';
 import { CARDS } from './eventcards.js';
+import './eventcards2.js'; // 2.2 ek kartlar (CARDS'a eklenir)
 import { VENUES } from './venues.js';
 
 /** 40000 → "40K", 1500 → "1.5K", 2500000 → "2.5M" */
@@ -137,7 +138,13 @@ export class Events {
     const pool = CARDS.filter((c) => this.eligible(c));
     const n = Math.min(pool.length, this.dailyCount());
     const picked = [];
-    const w = (c) => (c.weight ?? 1) * this.interestOf(c);
+    // Hiç görülmemiş ya da uzun süredir gelmemiş kartlar öne çıkar (ajanda kendini tekrar etmesin)
+    const fresh = (c) => {
+      const last = this.cooldown[c.id];
+      if (last === undefined) return 1.8;
+      return Math.min(1.2, 0.25 + (g.day.day - last) / 40);
+    };
+    const w = (c) => (c.weight ?? 1) * this.interestOf(c) * fresh(c);
     for (let i = 0; i < n; i++) {
       const total = pool.reduce((a, c) => a + w(c), 0);
       let r = Math.random() * total;

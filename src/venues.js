@@ -283,7 +283,6 @@ export class Venues {
     this.current = null;
     this.el.classList.add('hidden');
     if (!this.game.plaza.open) document.body.classList.remove('in-plaza');
-    this.game.city2d?.backFromVenue(); // 2B şehirden girildiyse sokağa geri çık
   }
 
   resize() {
@@ -331,7 +330,7 @@ export class Venues {
     const extra = [];
     if (id === 'bank') extra.push(`<button data-go="safe">🏦 ${t('Banka işlemleri')}</button>`);
     if (id === 'townhall' && g.politics?.unlocked) extra.push(`<button data-go="politics">🏛️ ${t('Siyaset')}</button>`);
-    if (id === 'stadium' && g.club?.unlocked) extra.push(`<button data-go="club">⚽ ${t('Kulüp')}</button>`);
+    if (id === 'stadium' && g.club?.unlocked) extra.push(`<button data-go="club">⚽ ${t('Kulüp')}</button>`, `<button data-go="gifts">💝 ${t('Bağış yap')}</button>`);
     if ((id === 'gazette' || id === 'tv') && g.news) {
       const ok = g.news.canPositive && g.day.phase === 'open';
       const charity = g.day.day - g.news.lastCharity <= 5;
@@ -342,7 +341,7 @@ export class Venues {
         `<button data-pos="charity" ${ok && charity ? '' : 'disabled'} title="${t('Son 5 günde bir hayır işi yaptıysan')}">❤️ ${t('Hayır işi haberi')}</button>`);
     }
     this.body.innerHTML = `${items || `<p class="note">${t('Şu an burada seni bekleyen bir etkinlik yok.')}</p>`}
-      <div class="biz-btns">${extra.join('')}<button class="primary" data-leave>🚪 ${t('Sokağa çık')}</button><button data-plaza>🏢 ${t('Plazaya dön')}</button></div>`;
+      <div class="biz-btns">${extra.join('')}<button class="primary" data-leave>🚗 ${t('Araca dön')}</button><button data-plaza>🏢 ${t('Plazaya dön')}</button></div>`;
   }
 
   onClick(e) {
@@ -371,6 +370,10 @@ export class Venues {
     }
     if (b.dataset.go === 'politics') return g.politics.open();
     if (b.dataset.go === 'club') return g.club.open();
+    if (b.dataset.go === 'gifts') {
+      g.club.open();
+      return g.club.el.querySelector('#club-gifts')?.scrollIntoView({ block: 'start' });
+    }
   }
 }
 

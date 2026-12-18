@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { t, upper } from './i18n.js';
 import { prop } from './assets.js';
-import { ROOM1, ROOM2, ROOM3, ROOM4, DEPOT, DEPOT2, YARD, DOOR_X, DOOR2_X, DOOR3_X, DOOR4_X, BACK_ROAD_Z, ROAD_SPAN } from './config.js';
+import { ROOM1, ROOM2, ROOM3, ROOM4, DEPOT, DEPOT2, YARD, DOOR_X, DOOR2_X, DOOR3_X, DOOR4_X, BACK_ROAD_Z } from './config.js';
+import { buildRoads, onRoad } from './roads.js';
 
 // Statik çevre: çimen, yol, mağaza zemini, duvarlar, dekor. Çarpışma kutularını nav'a kaydeder.
 
@@ -43,10 +44,7 @@ export class World {
     s.add(grass);
 
     // Ön cadde + kaldırım, arkada toptancı yolu
-    this.addStrip(0xd9cfb8, 3, 15.5, -0.01);
-    this.addStrip(0xd9cfb8, 3, 25.3, -0.01); // güney kaldırımı (liman bölgesi, yürüyen kasabalılar)
-    this.addRoad(20, 6);
-    this.addRoad(BACK_ROAD_Z, 5);
+    buildRoads(s); // ana cadde, arka yol, bulvarlar, sokaklar, göbek kavşak ve otoyol (roads.js)
 
     // Kapıdan kaldırıma toprak yollar
     this.addPath(DOOR_X, s);
@@ -182,7 +180,7 @@ export class World {
       if (x > 31 && x < 54 && z > 0 && z < 13) continue; // rakip marketler / şubeler
       if (x > 54 && z > -34 && z < 14) continue; // doğu mahallesi arsaları
       if (x < -50 && z > -40 && z < 14) continue; // şehir merkezi (medya, kamu binaları) // tedarik vadisi arsaları
-      if (z > 12 || (z > BACK_ROAD_Z - 4 && z < BACK_ROAD_Z + 4)) continue; // yollar
+      if (z > 12 || (z > BACK_ROAD_Z - 4 && z < BACK_ROAD_Z + 4) || onRoad(x, z, 2)) continue; // yollar
       // Salon 4, Depo 2 ve derin otoparkın yeri: bu ağaçlar salon 4 açılınca kalkar
       const r4 = x > -57 && x < -28 && z > -32 && z < 4;
       this.addTree(x, z, 0.8 + rng() * 0.7, rng, false, r4 ? this.room4Trees : this.scene);
@@ -294,27 +292,6 @@ export class World {
     l.position.set(x, 0, 14.25);
     l.rotation.y = -Math.PI / 2; // kol caddeye doğru
     this.scene.add(l);
-  }
-
-  addStrip(color, depth, z, y) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_SPAN.east - ROAD_SPAN.west, depth), new THREE.MeshStandardMaterial({ color, roughness: 1 }));
-    m.rotation.x = -Math.PI / 2;
-    m.position.set((ROAD_SPAN.west + ROAD_SPAN.east) / 2, y, z);
-    m.receiveShadow = true;
-    this.scene.add(m);
-    return m;
-  }
-
-  addRoad(z, depth) {
-    this.addStrip(0x5b6470, depth, z, -0.012);
-    const lineMat = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 });
-    const lineGeo = new THREE.PlaneGeometry(2.6, 0.25);
-    for (let x = ROAD_SPAN.west + 3; x <= ROAD_SPAN.east - 3; x += 6) {
-      const line = new THREE.Mesh(lineGeo, lineMat);
-      line.rotation.x = -Math.PI / 2;
-      line.position.set(x, -0.005, z);
-      this.scene.add(line);
-    }
   }
 
   addFloor(room, parent, colors) {
